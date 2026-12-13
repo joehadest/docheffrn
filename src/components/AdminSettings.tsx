@@ -2,13 +2,16 @@
 import { useRouter } from 'next/navigation';
 import { isThemeMode, themeModes, themeLabels, type ThemeMode } from '@/lib/seasonalTheme';
 import { PageHeading, StatCard } from './admin/AdminUI';
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { getRestaurantStatus } from '../utils/timeUtils';
-import type { BusinessHoursConfig } from '../utils/timeUtils';
+import { useRestaurantStatus } from '@/hooks/useRestaurantStatus';
+import {
+    dayNames, getBusinessSlots, maxSlots, validateBusinessHours, weekdays,
+    type BusinessHoursConfig, type BusinessSlot, type Weekday, type WeeklySchedule,
+} from '@/utils/timeUtils';
 import { formatCurrency } from '@/utils/formatCurrency';
 import {
-    FaPalette, FaSave, FaTrash, FaPlus, FaClock,
+    FaCopy, FaPalette, FaSave, FaTrash, FaPlus, FaClock,
     FaMotorcycle, FaQrcode, FaChartBar,
     FaShoppingBag, FaMoneyBillWave, FaExclamationTriangle,
 } from 'react-icons/fa';
@@ -83,22 +86,28 @@ function AppearanceCard({ initial }: { initial: ThemeMode }) {
     );
 }
 
+function editorHours(hours?: BusinessHoursConfig): WeeklySchedule {
+    const schedule = {} as WeeklySchedule;
+    for (const key of weekdays) {
+        const day = hours?.[key];
+        const slots = getBusinessSlots(day);
+        // Preserva os valores iniciais do editor para dias fechados sem horário.
+        const initial = day?.open ? { start: '', end: '' } : { start: '18:00', end: '22:00' };
+        schedule[key] = { open: day?.open ?? false, slots: slots.length ? slots : [initial] };
+    }
+    return schedule;
+}
+
 /* ─── Componente principal ─── */
 export default function AdminSettings() {
     const [theme, setTheme] = useState<ThemeMode>('off');
-    const [isOpen, setIsOpen] = useState(false);
     const [isSaving, setIsSaving] = useState(false);
     const [saveMessage, setSaveMessage] = useState<{ text: string; ok: boolean } | null>(null);
     const [deliveryFees, setDeliveryFees] = useState<DeliveryFee[]>([]);
-    const [businessHours, setBusinessHours] = useState<BusinessHoursConfig>({
-        monday:    { open: false, start: '18:00', end: '22:00' },
-        tuesday:   { open: false, start: '18:00', end: '22:00' },
-        wednesday: { open: false, start: '18:00', end: '22:00' },
-        thursday:  { open: false, start: '18:00', end: '22:00' },
-        friday:    { open: false, start: '18:00', end: '22:00' },
-        saturday:  { open: false, start: '18:00', end: '22:00' },
-        sunday:    { open: false, start: '18:00', end: '22:00' },
-    });
+    const [businessHours, setBusinessHours] = useState<WeeklySchedule>(() => editorHours());
+    const { isOpen } = useRestaurantStatus(businessHours);
+    const hoursError = validateBusinessHours(businessHours);
+    const [copiedFrom, setCopiedFrom] = useState<Weekday | null>(null);
     const [newNeighborhood, setNewNeighborhood] = useState('');
     const [newFee, setNewFee] = useState('');
     const [pixKey, setPixKey] = useState('');
@@ -107,8 +116,6 @@ export default function AdminSettings() {
     const [loading, setLoading] = useState(true);
     const [loadError, setLoadError] = useState(false);
     const [stats, setStats] = useState<Stats>({ todayOrders: 0, todayRevenue: 0, pendingOrders: 0 });
-
-    const checkOpenStatus = useCallback(() => getRestaurantStatus(businessHours).isOpen, [businessHours]);
 
     useEffect(() => {
         async function fetchAll() {
@@ -122,7 +129,7 @@ export default function AdminSettings() {
                 if (!settingsRes.ok || !settingsData.success || !settingsData.data) throw new Error('Falha ao carregar');
                 if (settingsData.success && settingsData.data) {
                     if (isThemeMode(settingsData.data.seasonalTheme)) setTheme(settingsData.data.seasonalTheme);
-                    setBusinessHours(settingsData.data.businessHours || {});
+                    setBusinessHours(editorHours(settingsData.data.businessHours));
                     setDeliveryFees(settingsData.data.deliveryFees || []);
                     setPixKey(settingsData.data.pixKey || '');
                     setPixKeyEnabled(settingsData.data.pixKeyEnabled !== false);
@@ -150,12 +157,6 @@ export default function AdminSettings() {
         fetchAll();
     }, []);
 
-    useEffect(() => {
-        setIsOpen(checkOpenStatus());
-        const interval = setInterval(() => setIsOpen(checkOpenStatus()), 60000);
-        return () => clearInterval(interval);
-    }, [businessHours, checkOpenStatus]);
-
     const handleAddFee = () => {
         const trimmed = newNeighborhood.trim();
         const fee = parseFloat(newFee);
@@ -169,6 +170,10 @@ export default function AdminSettings() {
         setDeliveryFees(prev => prev.filter((_, i) => i !== index));
 
     const handleSave = async () => {
+        if (hoursError) {
+            setSaveMessage({ text: hoursError, ok: false });
+            return;
+        }
         setIsSaving(true);
         setSaveMessage(null);
         try {
@@ -193,23 +198,30 @@ export default function AdminSettings() {
         }
     };
 
-    const handleBusinessHoursChange = (
-        day: keyof BusinessHoursConfig,
-        field: 'open' | 'start' | 'end',
-        value: string | boolean
-    ) => {
-        setBusinessHours(prev => ({ ...prev, [day]: { ...prev[day], [field]: value } }));
-    };
+    function updateDay(day: Weekday, changes: Partial<WeeklySchedule[Weekday]>) {
+        setCopiedFrom(null);
+        setSaveMessage(null);
+        setBusinessHours(prev => ({ ...prev, [day]: { ...prev[day], ...changes } }));
+    }
 
-    const daysOfWeek = [
-        { key: 'sunday',    label: 'Dom', labelFull: 'Domingo' },
-        { key: 'monday',    label: 'Seg', labelFull: 'Segunda' },
-        { key: 'tuesday',   label: 'Ter', labelFull: 'Terça'   },
-        { key: 'wednesday', label: 'Qua', labelFull: 'Quarta'  },
-        { key: 'thursday',  label: 'Qui', labelFull: 'Quinta'  },
-        { key: 'friday',    label: 'Sex', labelFull: 'Sexta'   },
-        { key: 'saturday',  label: 'Sáb', labelFull: 'Sábado'  },
-    ] as const;
+    function updateSlot(day: Weekday, index: number, changes: Partial<BusinessSlot>) {
+        updateDay(day, {
+            slots: businessHours[day].slots.map((slot, i) => i === index ? { ...slot, ...changes } : slot),
+        });
+    }
+
+    function copyHours(day: Weekday) {
+        // Copia apenas as faixas. Os dias de folga continuam fechados.
+        setBusinessHours(prev => {
+            const next = { ...prev };
+            for (const key of weekdays) {
+                next[key] = { ...prev[key], slots: prev[day].slots.map(slot => ({ ...slot })) };
+            }
+            return next;
+        });
+        setSaveMessage(null);
+        setCopiedFrom(day);
+    }
 
     if (loading) return (
         <div role="status" className="flex items-center justify-center py-24 gap-3">
@@ -258,58 +270,69 @@ export default function AdminSettings() {
 
                 {/* Horários */}
                 <SettingsCard title="Horários de Funcionamento" icon={<FaClock size={12} />}>
-                    <div className="space-y-1">
-                        {/* Cabeçalho das colunas */}
-                        <div className="admin-hours-row admin-hours-head">
-                            <span className="text-xs uppercase tracking-widest text-gray-600 font-bold">Dia</span>
-                            <div className="admin-hours-times">
-                                <span className="text-xs uppercase tracking-widest text-gray-600 font-bold text-center">Abertura</span>
-                                <span className="text-xs uppercase tracking-widest text-gray-600 font-bold text-center">Fechamento</span>
-                            </div>
-                        </div>
-
-                        {daysOfWeek.map(({ key, label, labelFull }) => {
-                            const cfg = businessHours[key];
-                            const isOn = cfg?.open ?? false;
-                            return (
-                                <div
-                                    key={key}
-                                    className={`admin-hours-row ${isOn ? 'is-open' : ''}`}
-                                >
-                                    <label className="flex items-center gap-2.5 cursor-pointer select-none min-w-0">
-                                        <input
-                                            type="checkbox"
-                                            checked={isOn}
-                                            onChange={(e) => handleBusinessHoursChange(key, 'open', e.target.checked)}
-                                            className="form-checkbox shrink-0"
-                                        />
-                                        <span className={`text-sm font-semibold ${isOn ? 'text-gray-200' : 'text-gray-500'}`}>
-                                            <span className="sm:hidden">{label}</span>
-                                            <span className="hidden sm:inline">{labelFull}</span>
-                                        </span>
+                    <p className="admin-hours-hint">
+                        Cadastre até três turnos por dia, em ordem. Só o último pode fechar no dia seguinte.
+                    </p>
+                    {weekdays.map(key => {
+                        const { open, slots } = businessHours[key];
+                        const label = dayNames[key];
+                        const error = validateBusinessHours({ [key]: businessHours[key] });
+                        return (
+                            <div className={`admin-hours-row ${open ? 'is-open' : ''}`} key={key}>
+                                <div className="admin-hours-day">
+                                    <label>
+                                        <input type="checkbox" checked={open} className="form-checkbox"
+                                            onChange={e => updateDay(key, { open: e.target.checked })} />
+                                        {label}
                                     </label>
-                                    <div className="admin-hours-times">
-                                        <input
-                                            type="time"
-                                            aria-label={`Abertura: ${labelFull}`}
-                                            value={cfg?.start ?? '18:00'}
-                                            onChange={(e) => handleBusinessHoursChange(key, 'start', e.target.value)}
-                                            disabled={!isOn}
-                                            className="form-input text-xs text-center w-[5.5rem]"
-                                        />
-                                        <input
-                                            type="time"
-                                            aria-label={`Fechamento: ${labelFull}`}
-                                            value={cfg?.end ?? '22:00'}
-                                            onChange={(e) => handleBusinessHoursChange(key, 'end', e.target.value)}
-                                            disabled={!isOn}
-                                            className="form-input text-xs text-center w-[5.5rem]"
-                                        />
-                                    </div>
+                                    <span>{open ? `${slots.length} ${slots.length === 1 ? 'turno' : 'turnos'}` : 'Fechado'}</span>
                                 </div>
-                            );
-                        })}
-                    </div>
+                                {(open || error) && <>
+                                    {slots.map((slot, index) => (
+                                        <div className="admin-hours-times" key={index}>
+                                            <label>
+                                                Abertura
+                                                <input type="time" className="form-input" value={slot.start}
+                                                    aria-label={`${label}, turno ${index + 1}: abertura`}
+                                                    onChange={e => updateSlot(key, index, { start: e.target.value })} />
+                                            </label>
+                                            <label>
+                                                Fechamento
+                                                <input type="time" className="form-input" value={slot.end}
+                                                    aria-label={`${label}, turno ${index + 1}: fechamento`}
+                                                    onChange={e => updateSlot(key, index, { end: e.target.value })} />
+                                            </label>
+                                            {slots.length > 1 && (
+                                                <button type="button" className="admin-icon-button"
+                                                    aria-label={`Remover turno ${index + 1} de ${label}`}
+                                                    onClick={() => updateDay(key, { slots: slots.filter((_, i) => i !== index) })}>
+                                                    <FaTrash aria-hidden="true" />
+                                                </button>
+                                            )}
+                                            {index === slots.length - 1 && slot.end && slot.end < slot.start &&
+                                                <small>Fecha no dia seguinte</small>}
+                                        </div>
+                                    ))}
+                                    <div className="admin-hours-actions">
+                                        {slots.length < maxSlots && (
+                                            <button type="button" onClick={() => updateDay(key, {
+                                                slots: [...slots, { start: '', end: '' }],
+                                            })}>
+                                                <FaPlus aria-hidden="true" /> Adicionar turno
+                                            </button>
+                                        )}
+                                        <button type="button" disabled={!!error} onClick={() => copyHours(key)}>
+                                            <FaCopy aria-hidden="true" /> Copiar para todos os dias
+                                        </button>
+                                    </div>
+                                    {copiedFrom === key && <p role="status" className="admin-hours-hint">Horários copiados. Os dias fechados foram mantidos.</p>}
+                                    {error && <p className="admin-hours-error" role="alert">{error}</p>}
+                                </>}
+                            </div>
+                        );
+                    })}
+                    {hoursError && !weekdays.some(key => validateBusinessHours({ [key]: businessHours[key] })) &&
+                        <p className="admin-hours-error" role="alert">{hoursError}</p>}
                 </SettingsCard>
 
                 {/* Coluna direita */}
