@@ -46,9 +46,8 @@ export default async function RootLayout({ children }: { children: React.ReactNo
     return (
         <html lang="pt-BR" className={`${display.variable} ${sans.variable}`}>
             <head>
-                <link rel="manifest" href="/manifest.json" />
                 <meta name="theme-color" content="#c41e1e" />
-                <link rel="apple-touch-icon" href="/icon-192x192.png" />
+                <link rel="apple-touch-icon" href="/favicon/apple-touch-icon.png" />
                 <link rel="icon" href="/favicon/favicon.ico" type="image/x-icon" />
             </head>
             <body className="font-sans bg-surface min-h-screen text-ink antialiased">
