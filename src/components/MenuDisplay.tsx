@@ -105,27 +105,19 @@ function MenuItemCard({
     );
 }
 
-function MenuSkeleton({ showHero }: { showHero?: boolean }) {
+function MenuSkeleton() {
     return (
         <div className="storefront-skeleton" role="status" aria-label="Carregando cardápio">
-            {showHero && (
-                <div className="flex min-h-[60vh] flex-col items-center justify-end px-5 pb-12">
-                    <div className="h-3 w-28 animate-pulse rounded-full bg-white/10" />
-                    <div className="mt-5 h-14 w-56 animate-pulse rounded-2xl bg-white/10 sm:h-20 sm:w-80" />
-                    <div className="mt-4 h-4 w-64 animate-pulse rounded-lg bg-white/5" />
-                    <div className="mt-8 h-12 w-48 animate-pulse rounded-full bg-white/10" />
-                </div>
-            )}
             <div className="mx-auto max-w-7xl px-4 py-6 sm:px-6">
                 <div className="flex gap-2 overflow-hidden pb-4">
                     {Array.from({ length: 6 }).map((_, i) => (
                         <div key={i} className="h-9 w-24 shrink-0 animate-pulse rounded-full bg-white/10" />
                     ))}
                 </div>
-                <div className="mt-4 grid grid-cols-2 gap-3 sm:gap-5 lg:grid-cols-4">
+                <div className="storefront-product-grid mt-4">
                     {Array.from({ length: 8 }).map((_, i) => (
-                        <div key={i} className="overflow-hidden rounded-2xl border border-white/[0.06] bg-white/[0.03]">
-                            <div className="aspect-[4/3] animate-pulse bg-white/10 sm:aspect-square" />
+                        <div key={i} className="menu-item-card">
+                            <div className="storefront-product-image animate-pulse" />
                             <div className="space-y-3 p-3 sm:p-4">
                                 <div className="h-4 w-3/4 animate-pulse rounded bg-white/10" />
                                 <div className="h-9 w-full animate-pulse rounded-xl bg-white/10" />
@@ -596,7 +588,6 @@ export default function MenuDisplay({ showHero = false }: { showHero?: boolean }
     const visibleItems = menuItems.filter(item => `${item.name} ${item.description}`.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().includes(normalizedSearch));
     const featuredItems = visibleItems.filter(item => item.destaque);
 
-    if (loading) return <MenuSkeleton showHero={showHero} />;
     if (error) return <div className="px-4 py-16 text-center text-ember-400">{error}</div>;
 
     const openItem = (item: MenuItem) => {
@@ -604,16 +595,19 @@ export default function MenuDisplay({ showHero = false }: { showHero?: boolean }
         else setSelectedItem(item);
     };
 
+    const welcome = showHero && (
+        <MenuHero
+            isOpen={isRestaurantOpen}
+            loading={loading}
+            onExplore={() => handleCategoryClick(featuredItems.length ? 'destaques' : categories.find(category => visibleItems.some(item => item.category === category.value))?.value || 'destaques')}
+            onInfo={() => window.dispatchEvent(new Event('docheff-open-info'))}
+        />
+    );
+    if (loading) return <div className="pb-28">{welcome}<MenuSkeleton /></div>;
+
     return (
         <div className="pb-28">
-            {showHero && (
-                <MenuHero
-                    isOpen={isRestaurantOpen}
-                    loading={false}
-                    onExplore={() => handleCategoryClick(featuredItems.length ? 'destaques' : categories.find(category => visibleItems.some(item => item.category === category.value))?.value || 'destaques')}
-                    onInfo={() => window.dispatchEvent(new Event('docheff-open-info'))}
-                />
-            )}
+            {welcome}
 
             {/* Barra de categorias sticky */}
             <div

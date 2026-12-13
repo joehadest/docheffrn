@@ -14,7 +14,6 @@ type MenuHeroProps = {
 
 export default function MenuHero({ isOpen, loading, onExplore, onInfo }: MenuHeroProps) {
     const season = useSeason();
-    const natal = season === 'natal';
     const copy = hero[season ?? 'off'];
     return (
         <section className="menu-hero storefront-hero" aria-labelledby="menu-welcome">
@@ -23,7 +22,7 @@ export default function MenuHero({ isOpen, loading, onExplore, onInfo }: MenuHer
                 <h1 id="menu-welcome">{copy.firstLine}<br />{copy.secondLine}<em>{copy.highlight}</em></h1>
                 <p>{copy.description}</p>
                 <div className="storefront-hero-actions">
-                    <button type="button" className="storefront-primary" onClick={onExplore}>{labels.order} <FaArrowDown aria-hidden="true" /></button>
+                    <button type="button" className="storefront-primary" disabled={loading} onClick={onExplore}>{labels.order} <FaArrowDown aria-hidden="true" /></button>
                     {onInfo && <button type="button" className="storefront-info-link" onClick={onInfo}>{labels.about} <FaArrowRight aria-hidden="true" /></button>}
                 </div>
                 <div className="storefront-hero-details">
@@ -31,20 +30,37 @@ export default function MenuHero({ isOpen, loading, onExplore, onInfo }: MenuHer
                     <span className={isOpen ? 'storefront-status is-open' : 'storefront-status'}><i />{loading ? labels.loading : isOpen ? labels.open : labels.closed}</span>
                 </div>
             </div>
-            <div className="storefront-hero-photo">
-                <Image
-                    src={copy.image}
-                    alt={copy.alt}
-                    fill
-                    preload
-                    fetchPriority="high"
-                    sizes="(max-width: 700px) calc(100vw - 40px), (max-width: 1023px) calc(50vw - 36px), (max-width: 1280px) calc(50vw - 42px), 598px"
-                    className="object-cover"
-                />
-                {natal && <ChristmasTrim />}
-                <div className="storefront-photo-caption"><span><FaUtensils aria-hidden="true" /></span><div><strong>{labels.caption}</strong><small>{labels.captionDetail}</small></div></div>
-                <span className="storefront-photo-stamp" aria-hidden="true">{natal ? <b>{christmas.greeting}</b> : <>{labels.stamp[0]}<br /><b>{labels.stamp[1]}<br />{labels.stamp[2]}</b><br />{labels.stamp[3]}</>}</span>
-            </div>
+            <HeroPhoto />
         </section>
+    );
+}
+
+function HeroPhoto() {
+    const season = useSeason();
+    const natal = season === 'natal';
+    const copy = hero[season ?? 'off'];
+    return (
+        <div className="storefront-hero-photo">
+            <Image
+                src={copy.image}
+                alt={copy.alt}
+                fill
+                preload
+                fetchPriority="high"
+                sizes="(max-width: 700px) calc(100vw - 40px), (max-width: 1023px) calc(50vw - 36px), (max-width: 1280px) calc(50vw - 42px), 598px"
+                className="object-cover"
+            />
+            {natal && <ChristmasTrim />}
+            <div className="storefront-photo-caption"><span><FaUtensils aria-hidden="true" /></span><div><strong>{labels.caption}</strong><small>{labels.captionDetail}</small></div></div>
+            <span className="storefront-photo-stamp" aria-hidden="true">
+                {natal ? <b>{christmas.greeting}</b> : (
+                    <>
+                        <span>{labels.stamp[0]}</span>
+                        <b>{labels.stamp[1]}<br />{labels.stamp[2]}</b>
+                        <span>{labels.stamp[3]}</span>
+                    </>
+                )}
+            </span>
+        </div>
     );
 }
