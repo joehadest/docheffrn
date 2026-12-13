@@ -92,6 +92,7 @@ body:has(.storefront)::before, body:has(.storefront)::after { display: none; }
 .storefront .public-site-header > div:first-child { min-height: 78px; }
 .storefront .public-site-header img { width: 46px; height: 46px; }
 .storefront .public-site-header button { min-height: 44px; }
+.storefront .public-site-header .text-ink-muted { color: var(--sf-faint); }
 .storefront .public-site-header .text-emerald-300 { color: var(--sf-open); background: var(--sf-open-bg); }
 .storefront .public-site-header .border-white\/10 { border-color: var(--line); }
 .storefront .public-site-header .hidden.rounded-full { background: var(--sf-tabs); }
