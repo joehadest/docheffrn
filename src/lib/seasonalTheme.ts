@@ -39,3 +39,35 @@ export const heroLabels = {
     captionDetail: 'Do nosso cardápio para a sua mesa.',
     stamp: ["DO'CHEFF", 'feito com', 'capricho', 'ALTO RODRIGUES'],
 } as const;
+
+export const themeModes = ['off', 'natal', 'auto'] as const;
+export type ThemeMode = typeof themeModes[number];
+
+export function isThemeMode(value: unknown): value is ThemeMode {
+    return themeModes.some(mode => mode === value);
+}
+
+export function resolveSeason(mode: unknown, now = new Date()): Season {
+    if (mode === 'natal') return 'natal';
+    if (mode !== 'auto') return undefined;
+
+    const parts = new Intl.DateTimeFormat('pt-BR', {
+        timeZone: 'America/Fortaleza', month: 'numeric', day: 'numeric',
+    }).formatToParts(now);
+    const month = Number(parts.find(part => part.type === 'month')?.value);
+    const day = Number(parts.find(part => part.type === 'day')?.value);
+    return month === 12 || (month === 1 && day <= 6) ? 'natal' : undefined;
+}
+
+// Textos de interface sujeitos à aprovação do cliente.
+export const themeLabels = {
+    title: 'Aparência',
+    label: 'Tema sazonal',
+    options: { off: 'Desligado', natal: 'Natal', auto: 'Automático' },
+    help: 'No automático, o Natal aparece de 1º de dezembro a 6 de janeiro, pelo horário de Fortaleza.',
+    save: 'Salvar tema',
+    saving: 'Salvando…',
+    saved: 'Tema salvo. A mudança aparece ao abrir ou recarregar o cardápio.',
+    error: 'Não foi possível salvar o tema. Tente novamente.',
+    invalid: 'Tema sazonal inválido.',
+} as const;

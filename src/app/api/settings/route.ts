@@ -1,3 +1,6 @@
+import { revalidateTag } from 'next/cache';
+import { isThemeMode, themeLabels } from '@/lib/seasonalTheme';
+import { themeCacheTag } from '@/lib/seasonalThemeServer';
 import { NextResponse } from 'next/server';
 import mongoose from 'mongoose';
 import dns from 'dns';
@@ -55,7 +58,20 @@ async function saveSettings(request: Request) {
     if (denied) return denied;
     try {
         await connectDB();
-        const { deliveryFees, businessHours, allowHalfAndHalf, pixKey, pixKeyEnabled, whatsappNumber } = await request.json();
+        const body = await request.json();
+        const { seasonalTheme, deliveryFees, businessHours, allowHalfAndHalf, pixKey, pixKeyEnabled, whatsappNumber } = body;
+        if (seasonalTheme !== undefined && !isThemeMode(seasonalTheme)) {
+            return NextResponse.json({ success: false, message: themeLabels.invalid }, { status: 400 });
+        }
+        // The appearance card saves independently of the other fields and their defaults.
+        if (seasonalTheme !== undefined && Object.keys(body).length === 1) {
+            const result = await Settings.updateOne({}, { $set: { seasonalTheme } }, { runValidators: true });
+            if (!result.matchedCount) {
+                return NextResponse.json({ success: false, message: themeLabels.error }, { status: 404 });
+            }
+            revalidateTag(themeCacheTag, { expire: 0 });
+            return NextResponse.json({ success: true, data: { seasonalTheme } });
+        }
         const normalizedWhatsApp = typeof whatsappNumber === 'string' ? normalizeWhatsAppNumber(whatsappNumber) : null;
         if (whatsappNumber !== undefined && !normalizedWhatsApp) return NextResponse.json({ success: false, message: 'Informe um WhatsApp brasileiro válido com DDD.' }, { status: 400 });
         if (deliveryFees !== undefined && (!Array.isArray(deliveryFees) || deliveryFees.some(fee => typeof fee?.neighborhood !== 'string' || !fee.neighborhood.trim() || typeof fee.fee !== 'number' || !Number.isFinite(fee.fee) || fee.fee < 0))) return NextResponse.json({ success: false, message: 'Taxas de entrega inválidas.' }, { status: 400 });
@@ -66,9 +82,10 @@ async function saveSettings(request: Request) {
 
         let settings = await Settings.findOne();
         if (!settings) {
-            settings = await Settings.create({ deliveryFees, businessHours, allowHalfAndHalf, pixKey: pixKey?.trim(), pixKeyEnabled, ...(normalizedWhatsApp ? { whatsappNumber: normalizedWhatsApp } : {}) });
+            settings = await Settings.create({ seasonalTheme, deliveryFees, businessHours, allowHalfAndHalf, pixKey: pixKey?.trim(), pixKeyEnabled, ...(normalizedWhatsApp ? { whatsappNumber: normalizedWhatsApp } : {}) });
         } else {
             // Atualiza apenas os campos enviados; não toca em isOpen (calculado) nem adminPassword
+            if (seasonalTheme !== undefined) settings.seasonalTheme = seasonalTheme;
             if (businessHours !== undefined) settings.businessHours = businessHours;
             if (deliveryFees !== undefined) settings.deliveryFees = deliveryFees;
             if (pixKey !== undefined) settings.pixKey = pixKey.trim();
@@ -78,6 +95,7 @@ async function saveSettings(request: Request) {
             settings.lastUpdated = new Date();
             await settings.save();
         }
+        if (seasonalTheme !== undefined) revalidateTag(themeCacheTag, { expire: 0 });
         const { adminPassword: _pw, ...safeData } = settings.toObject();
         return NextResponse.json({ success: true, data: safeData });
     } catch (error) {

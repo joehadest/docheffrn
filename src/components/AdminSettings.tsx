@@ -1,4 +1,6 @@
 "use client";
+import { useRouter } from 'next/navigation';
+import { isThemeMode, themeModes, themeLabels, type ThemeMode } from '@/lib/seasonalTheme';
 import { PageHeading, StatCard } from './admin/AdminUI';
 import React, { useState, useEffect, useCallback } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -6,7 +8,7 @@ import { getRestaurantStatus } from '../utils/timeUtils';
 import type { BusinessHoursConfig } from '../utils/timeUtils';
 import { formatCurrency } from '@/utils/formatCurrency';
 import {
-    FaSave, FaTrash, FaPlus, FaClock,
+    FaPalette, FaSave, FaTrash, FaPlus, FaClock,
     FaMotorcycle, FaQrcode, FaChartBar,
     FaShoppingBag, FaMoneyBillWave, FaExclamationTriangle,
 } from 'react-icons/fa';
@@ -29,8 +31,61 @@ function SettingsCard({
     );
 }
 
+function AppearanceCard({ initial }: { initial: ThemeMode }) {
+    const router = useRouter();
+    const [mode, setMode] = useState(initial);
+    const [saved, setSaved] = useState(initial);
+    const [status, setStatus] = useState<'idle' | 'saving' | 'saved' | 'error'>('idle');
+
+    async function saveTheme() {
+        setStatus('saving');
+        try {
+            const response = await fetch('/api/settings', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ seasonalTheme: mode }),
+            });
+            const result = await response.json();
+            if (!response.ok || !result.success || result.data?.seasonalTheme !== mode) {
+                setStatus('error');
+                return;
+            }
+            setSaved(mode);
+            setStatus('saved');
+            router.refresh();
+        } catch {
+            setStatus('error');
+        }
+    }
+
+    return (
+        <SettingsCard title={themeLabels.title} icon={<FaPalette />}>
+            <div className="flex flex-col gap-4 sm:flex-row sm:items-end">
+                <div className="flex-1">
+                    <label className="form-label" htmlFor="seasonal-theme">{themeLabels.label}</label>
+                    <select className="form-input w-full" id="seasonal-theme" aria-describedby="seasonal-help"
+                        value={mode} disabled={status === 'saving'} onChange={event => {
+                            if (isThemeMode(event.target.value)) setMode(event.target.value);
+                            setStatus('idle');
+                        }}>
+                        {themeModes.map(key => <option key={key} value={key}>{themeLabels.options[key]}</option>)}
+                    </select>
+                </div>
+                <button type="button" className="form-button-primary" onClick={saveTheme}
+                    disabled={mode === saved || status === 'saving'}>
+                    <FaSave aria-hidden="true" />{status === 'saving' ? themeLabels.saving : themeLabels.save}
+                </button>
+            </div>
+            <p className="admin-help-text" id="seasonal-help">{themeLabels.help}</p>
+            {status === 'error' && <p role="alert" className="text-red-400">{themeLabels.error}</p>}
+            {status === 'saved' && <p role="status" className="text-green-400">{themeLabels.saved}</p>}
+        </SettingsCard>
+    );
+}
+
 /* ─── Componente principal ─── */
 export default function AdminSettings() {
+    const [theme, setTheme] = useState<ThemeMode>('off');
     const [isOpen, setIsOpen] = useState(false);
     const [isSaving, setIsSaving] = useState(false);
     const [saveMessage, setSaveMessage] = useState<{ text: string; ok: boolean } | null>(null);
@@ -66,6 +121,7 @@ export default function AdminSettings() {
                 const settingsData = await settingsRes.json();
                 if (!settingsRes.ok || !settingsData.success || !settingsData.data) throw new Error('Falha ao carregar');
                 if (settingsData.success && settingsData.data) {
+                    if (isThemeMode(settingsData.data.seasonalTheme)) setTheme(settingsData.data.seasonalTheme);
                     setBusinessHours(settingsData.data.businessHours || {});
                     setDeliveryFees(settingsData.data.deliveryFees || []);
                     setPixKey(settingsData.data.pixKey || '');
@@ -194,6 +250,8 @@ export default function AdminSettings() {
                     icon={<FaExclamationTriangle size={13} />}
                 />
             </div>
+
+            {!loadError && <AppearanceCard initial={theme} />}
 
             {/* ── Configurações principais ── */}
             <div className="grid grid-cols-1 xl:grid-cols-2 gap-6">

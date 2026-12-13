@@ -8,6 +8,7 @@ import './christmas.css';
 import type { Metadata, Viewport } from 'next';
 import { Bricolage_Grotesque, DM_Sans } from 'next/font/google';
 import React from 'react';
+import { getSeason } from '@/lib/seasonalThemeServer';
 import AppShellClient from '@/components/AppShellClient';
 
 const display = Bricolage_Grotesque({
@@ -40,7 +41,8 @@ export const metadata: Metadata = {
     },
 };
 
-export default function RootLayout({ children }: { children: React.ReactNode }) {
+export default async function RootLayout({ children }: { children: React.ReactNode }) {
+    const season = await getSeason();
     return (
         <html lang="pt-BR" className={`${display.variable} ${sans.variable}`}>
             <head>
@@ -50,7 +52,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
                 <link rel="icon" href="/favicon/favicon.ico" type="image/x-icon" />
             </head>
             <body className="font-sans bg-surface min-h-screen text-ink antialiased">
-                <AppShellClient>{children}</AppShellClient>
+                <AppShellClient season={season}>{children}</AppShellClient>
             </body>
         </html>
     );

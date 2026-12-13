@@ -1,7 +1,9 @@
+import { themeModes } from './seasonalTheme';
 import mongoose from 'mongoose';
 import { DEFAULT_WHATSAPP_NUMBER } from '@/utils/whatsapp';
 
 const settingsSchema = new mongoose.Schema({
+    seasonalTheme: { type: String, enum: themeModes, default: 'off' },
     whatsappNumber: { type: String, default: DEFAULT_WHATSAPP_NUMBER },
     allowHalfAndHalf: { type: Boolean, default: false },
     isOpen: { type: Boolean, default: false },
@@ -26,7 +28,7 @@ const settingsSchema = new mongoose.Schema({
 });
 
 // Recover a model compiled by an older route during development hot reload.
-if (mongoose.models.Settings && (!mongoose.models.Settings.schema.path('whatsappNumber') || !mongoose.models.Settings.schema.path('pixKeyEnabled'))) {
+if (mongoose.models.Settings && (!mongoose.models.Settings.schema.path('seasonalTheme') || !mongoose.models.Settings.schema.path('whatsappNumber') || !mongoose.models.Settings.schema.path('pixKeyEnabled'))) {
     mongoose.deleteModel('Settings');
 }
 
