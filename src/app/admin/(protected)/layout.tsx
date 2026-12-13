@@ -1,3 +1,4 @@
+import { AdminTheme } from '@/components/Season';
 import type { Metadata } from 'next';
 import '../admin.css';
 
@@ -12,8 +13,8 @@ export default function AdminProtectedLayout({
   children: React.ReactNode;
 }) {
   return (
-    <div className="admin-theme">
+    <AdminTheme>
       {children}
-    </div>
+    </AdminTheme>
   );
 }

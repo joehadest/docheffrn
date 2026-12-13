@@ -2,6 +2,7 @@
 import React, { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import '../admin.css';
+import { ChristmasTrim, useSeason } from '@/components/Season';
 import Link from 'next/link';
 import Image from 'next/image';
 
@@ -12,6 +13,7 @@ export default function LoginPage() {
     const [showPassword, setShowPassword] = useState(false);
     const passwordInputRef = React.useRef<HTMLInputElement | null>(null);
     const router = useRouter();
+    const season = useSeason();
 
     React.useEffect(() => { passwordInputRef.current?.focus(); }, []);
 
@@ -42,7 +44,8 @@ export default function LoginPage() {
     };
 
     return (
-        <main className="admin-theme admin-login">
+        <main className="admin-theme admin-login" data-season={season}>
+            {season && <ChristmasTrim />}
             <section className="admin-login-story" aria-label="Do’Cheff, gestão do restaurante">
                 <div className="admin-brand"><span className="admin-brand-mark">DC</span><div><strong>Do’Cheff</strong><small>Gestão do restaurante</small></div></div>
                 <div><p className="admin-eyebrow">Tudo pronto para o atendimento</p><h2>Mais organização.<br />Mais tempo para<br /><span>o que importa.</span></h2><p>Cardápio, pedidos, mesas e financeiro em um só lugar.</p></div>

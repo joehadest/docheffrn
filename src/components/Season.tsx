@@ -21,3 +21,8 @@ export function ChristmasTrim() {
         </div>
     );
 }
+
+export function AdminTheme({ children }: { children: React.ReactNode }) {
+    const season = useSeason();
+    return <div className="admin-theme" data-season={season}>{children}</div>;
+}

@@ -1,0 +1,48 @@
+/* Only brand surfaces opt in. Status and action tokens stay unchanged. */
+.admin-theme[data-season="natal"] {
+  --ad-brand-ring: 0 0 0 2px #d9b468, 0 4px 18px #102d1d33;
+  --ad-brand-panel: linear-gradient(150deg, #214e3a, #122f26 75%);
+  --ad-brand-text: #1f4d3a;
+  --ad-brand-tint: #eef2e6;
+  --ad-brand-line: #c9a24a;
+  --ad-brand-art: url('/natal/azevinho.svg');
+  --ad-brand-radius: 14px;
+  --ad-brand-padding: 10px;
+  --ad-brand-margin: 10px;
+  --ad-sprig-width: 24px;
+}
+
+.admin-theme[data-season="natal"] .admin-brand-logo,
+.admin-theme[data-season="natal"] .admin-login-form img {
+  box-shadow: var(--ad-brand-ring);
+}
+.admin-theme .admin-sidebar .admin-brand,
+.admin-theme .admin-mobile-brand {
+  background: var(--ad-brand-panel, transparent);
+}
+.admin-sidebar .admin-brand { border-radius: var(--ad-brand-radius, 0); }
+.admin-theme[data-season="natal"] .admin-sidebar .admin-brand { padding: var(--ad-brand-padding); margin-bottom: var(--ad-brand-margin); }
+.admin-theme .admin-topbar-badge {
+  background: var(--ad-brand-tint, #f7f1e9);
+  color: var(--ad-brand-text, var(--ad-text-2));
+  border-color: var(--ad-brand-line, var(--ad-line-2));
+}
+.admin-theme .admin-menu-page .admin-eyebrow {
+  color: var(--ad-brand-text, var(--ad-accent-hi));
+}
+.admin-theme[data-season="natal"] .admin-menu-page .admin-eyebrow::after {
+  content: ""; width: var(--ad-sprig-width, 0); height: 18px;
+  background: var(--ad-brand-art, none) center / contain no-repeat;
+}
+.admin-login .christmas-trim { right: 52.83%; }
+.admin-login .christmas-trim::before { background-size: 100% 76px; }
+.admin-login .christmas-snow { opacity: .26; }
+.admin-theme .admin-login-story {
+  background: var(--ad-brand-panel, linear-gradient(145deg, #3d251d, #211914 74%));
+}
+.admin-login .admin-brand { position: relative; z-index: 2; }
+@media (max-width: 899px) {
+  .admin-login .christmas-trim { right: 0; bottom: auto; height: 12vh; max-height: 96px; }
+  .admin-login .christmas-trim::before { background-size: 100% auto; }
+  .admin-login .christmas-snow { display: none; }
+}
