@@ -7,12 +7,13 @@ import { FaArrowDown, FaArrowRight, FaMapMarkerAlt, FaUtensils } from 'react-ico
 
 type MenuHeroProps = {
     isOpen: boolean;
+    openingLabel: string | null;
     loading?: boolean;
     onExplore: () => void;
     onInfo?: () => void;
 };
 
-export default function MenuHero({ isOpen, loading, onExplore, onInfo }: MenuHeroProps) {
+export default function MenuHero({ isOpen, openingLabel, loading, onExplore, onInfo }: MenuHeroProps) {
     const season = useSeason();
     const copy = hero[season ?? 'off'];
     return (
@@ -27,7 +28,7 @@ export default function MenuHero({ isOpen, loading, onExplore, onInfo }: MenuHer
                 </div>
                 <div className="storefront-hero-details">
                     <span><FaMapMarkerAlt aria-hidden="true" /> {labels.city}</span>
-                    <span className={isOpen ? 'storefront-status is-open' : 'storefront-status'}><i />{loading ? labels.loading : isOpen ? labels.open : labels.closed}</span>
+                    <span className={isOpen ? 'storefront-status is-open' : 'storefront-status'}><i />{loading ? labels.loading : isOpen ? labels.open : openingLabel ?? labels.closed}</span>
                 </div>
             </div>
             <HeroPhoto />

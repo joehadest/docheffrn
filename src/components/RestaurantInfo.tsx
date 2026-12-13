@@ -5,24 +5,27 @@ import { createPortal } from 'react-dom';
 import { FaClock, FaInstagram, FaMapMarkerAlt, FaWhatsapp, FaCreditCard, FaTimes } from 'react-icons/fa';
 import { FaArrowRight, FaArrowUpRightFromSquare } from 'react-icons/fa6';
 import Image from 'next/image';
-import type { BusinessHoursConfig } from '@/utils/timeUtils';
+import { formatBusinessHours, dayNames, type Weekday, type BusinessHoursConfig } from '@/utils/timeUtils';
 import { DEFAULT_WHATSAPP_NUMBER, normalizeWhatsAppNumber } from '@/utils/whatsapp';
 
-const days: { key: keyof BusinessHoursConfig; label: string }[] = [
-    { key: 'monday', label: 'Segunda-feira' }, { key: 'tuesday', label: 'Terça-feira' },
-    { key: 'wednesday', label: 'Quarta-feira' }, { key: 'thursday', label: 'Quinta-feira' },
-    { key: 'friday', label: 'Sexta-feira' }, { key: 'saturday', label: 'Sábado' },
-    { key: 'sunday', label: 'Domingo' },
-];
+const days: Weekday[] = ['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday'];
 
-type Props = { open: boolean; onClose: () => void; hours: BusinessHoursConfig | null; whatsappNumber: string; isOpen: boolean; loading: boolean };
+type Props = {
+    open: boolean;
+    onClose: () => void;
+    hours: BusinessHoursConfig | null;
+    whatsappNumber: string;
+    isOpen: boolean;
+    loading: boolean;
+    today: Weekday;
+    openingLabel: string | null;
+};
 
-export default function RestaurantInfo({ open, onClose, hours, whatsappNumber, isOpen, loading }: Props) {
+export default function RestaurantInfo({ open, onClose, hours, whatsappNumber, isOpen, loading, today, openingLabel }: Props) {
     const closeRef = useRef<HTMLButtonElement>(null);
     const previousFocus = useRef<HTMLElement | null>(null);
     const number = normalizeWhatsAppNumber(whatsappNumber) || DEFAULT_WHATSAPP_NUMBER;
     const formattedNumber = `+55 (${number.slice(2, 4)}) ${number.slice(4, -4)}-${number.slice(-4)}`;
-    const today = new Intl.DateTimeFormat('en-US', { timeZone: 'America/Sao_Paulo', weekday: 'long' }).format(new Date()).toLowerCase();
 
     useEffect(() => {
         if (!open) return;
@@ -55,8 +58,23 @@ export default function RestaurantInfo({ open, onClose, hours, whatsappNumber, i
                         <button ref={closeRef} type="button" className="restaurant-info-close" onClick={onClose} aria-label="Fechar informações"><FaTimes aria-hidden="true" /></button>
                     </div>
                     <div className="restaurant-info-body">
-                        <div className="restaurant-info-intro"><div className={`restaurant-info-status ${isOpen ? 'is-open' : ''}`}><span className="restaurant-info-dot" />{loading ? 'Consultando horário' : isOpen ? 'Aberto para pedidos' : 'Fechado no momento'}</div><span>Informações da casa</span></div>
-                        <div className="restaurant-info-block restaurant-info-hours-block"><div className="restaurant-info-section-heading"><span className="restaurant-info-section-icon"><FaClock aria-hidden="true" /></span><div><small>PLANEJE SUA VISITA</small><h3>Horários de funcionamento</h3></div></div>{hours ? <div className="restaurant-info-hours">{days.map(day => { const slot = hours[day.key]; return <div key={day.key} className={today === day.key ? 'is-today' : ''}><span>{day.label}{today === day.key && <small>HOJE</small>}</span><strong>{slot?.open && slot.start && slot.end ? `${slot.start} – ${slot.end}` : 'Fechado'}</strong></div>; })}</div> : <p className="restaurant-info-muted">Horários indisponíveis no momento.</p>}</div>
+                        <div className="restaurant-info-intro"><div className={`restaurant-info-status ${isOpen ? 'is-open' : ''}`}><span className="restaurant-info-dot" />{loading ? 'Consultando horário' : isOpen ? 'Aberto para pedidos' : openingLabel ?? 'Fechado no momento'}</div><span>Informações da casa</span></div>
+                        <div className="restaurant-info-block restaurant-info-hours-block">
+                            <div className="restaurant-info-section-heading">
+                                <span className="restaurant-info-section-icon"><FaClock aria-hidden="true" /></span>
+                                <div><small>PLANEJE SUA VISITA</small><h3>Horários de funcionamento</h3></div>
+                            </div>
+                            {hours ? (
+                                <div className="restaurant-info-hours">
+                                    {days.map(day => (
+                                        <div key={day} className={today === day ? 'is-today' : ''}>
+                                            <span>{dayNames[day]}{today === day && <small>HOJE</small>}</span>
+                                            <strong>{formatBusinessHours(hours[day]).replaceAll(' – ', '\u00a0–\u00a0')}</strong>
+                                        </div>
+                                    ))}
+                                </div>
+                            ) : <p className="restaurant-info-muted">Horários indisponíveis no momento.</p>}
+                        </div>
                         <div className="restaurant-info-grid">
                             <div className="restaurant-info-block"><h3><FaMapMarkerAlt aria-hidden="true" /> Onde estamos</h3><p>Rua Maria Luiza Dantas<br />Alto Rodrigues, RN</p></div>
                             <div className="restaurant-info-block"><h3><FaCreditCard aria-hidden="true" /> Como pagar</h3><p>PIX, cartão e dinheiro</p></div>
