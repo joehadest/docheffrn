@@ -1,19 +1,23 @@
 'use client';
 import React from 'react';
 import { usePathname } from 'next/navigation';
+import type { Season } from '@/lib/seasonalTheme';
+import { SeasonContext } from './Season';
 import Header from '@/components/Header';
 import { StoreProvider } from '@/contexts/StoreContext';
 import { MenuProvider } from '@/contexts/MenuContext';
 
-export default function AppShellClient({ children }: { children: React.ReactNode }) {
+export default function AppShellClient({ children, season }: { children: React.ReactNode; season?: Season }) {
   const pathname = usePathname();
   const isAdmin = pathname?.startsWith('/admin');
   return (
-    <MenuProvider>
-      <StoreProvider>
-        {isAdmin ? children : <div className="storefront"><Header />{children}</div>}
-      </StoreProvider>
-    </MenuProvider>
+    <SeasonContext.Provider value={season}>
+      <MenuProvider>
+        <StoreProvider>
+          {isAdmin ? children : <div className="storefront" data-season={season}><Header />{children}</div>}
+        </StoreProvider>
+      </MenuProvider>
+    </SeasonContext.Provider>
   );
 }
 

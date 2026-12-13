@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 112" fill="none">
+  <defs>
+    <radialGradient id="halo"><stop stop-color="#fff7ce"/><stop offset=".25" stop-color="#ffd676" stop-opacity=".7"/><stop offset="1" stop-color="#ffae37" stop-opacity="0"/></radialGradient>
+    <radialGradient id="gold" cx=".28" cy=".25" r=".8"><stop stop-color="#fff3bb"/><stop offset=".5" stop-color="#e5b359"/><stop offset="1" stop-color="#8e5022"/></radialGradient>
+    <g id="lamp">
+      <path d="M0 0v8" stroke="#604320" stroke-width="4"/>
+      <circle cy="12" r="21" fill="url(#halo)"/>
+      <ellipse cy="11" rx="3.4" ry="5.5" fill="#fff4c7"/>
+    </g>
+    <g id="bauble">
+      <path d="M0 0v26" stroke="#ebc379"/><rect x="-5" y="24" width="10" height="7" rx="2" fill="#d39d46"/>
+      <circle cy="47" r="19" fill="url(#gold)"/>
+      <path d="M-18 42l6 5 6-5 6 5 6-5 6 5 6-5M-18 48l6 5 6-5 6 5 6-5 6 5 6-5" stroke="#fff1c1" stroke-width="1.4"/>
+    </g>
+  </defs>
+  <path d="M-10 5Q135 93 291 2Q465 73 615 -2" stroke="#543815" stroke-width="3"/>
+  <path d="M-10 4Q135 92 291 1Q465 72 615 -3" stroke="#dfb669" stroke-width="1.2"/>
+  <use href="#lamp" x="16" y="19"/><use href="#lamp" x="74" y="40"/><use href="#lamp" x="127" y="48"/>
+  <use href="#lamp" x="182" y="45"/><use href="#lamp" x="236" y="28"/><use href="#lamp" x="288" y="3"/>
+  <use href="#lamp" x="342" y="20"/><use href="#lamp" x="397" y="32"/><use href="#lamp" x="455" y="36"/>
+  <use href="#lamp" x="511" y="32"/><use href="#lamp" x="570" y="16"/>
+  <use href="#bauble" x="45" y="31"/><use href="#bauble" transform="translate(101 45) scale(.67)"/>
+</svg>

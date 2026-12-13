@@ -4,6 +4,8 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { useMenu } from '@/contexts/MenuContext';
 import ItemModal from './ItemModal';
 import Cart from './Cart';
+import { useSeason } from './Season';
+import { christmas } from '@/lib/seasonalTheme';
 import MenuHero from './MenuHero';
 import { MenuItem, Category } from '@/types/menu';
 import Image from 'next/image';
@@ -48,6 +50,7 @@ function MenuItemCard({
     isOpen: boolean;
     onClick: () => void;
 }) {
+    const season = useSeason();
     return (
         <motion.article
             variants={itemVariants}
@@ -65,6 +68,9 @@ function MenuItemCard({
                     />
                 ) : (
                     <div className="flex h-full w-full items-center justify-center text-4xl opacity-40"><FaUtensils aria-hidden="true" /></div>
+                )}
+                {season === 'natal' && (
+                    <span className="christmas-badge" aria-hidden="true">{christmas.badge}</span>
                 )}
                 {item.destaque && (
                     <div className="storefront-product-badge">

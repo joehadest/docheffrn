@@ -1,0 +1,68 @@
+/* Only the public menu and sign-in artwork use this decorative layer. */
+.christmas-trim, .christmas-trim::before, .christmas-snow {
+  position: absolute; inset: 0; pointer-events: none;
+}
+.christmas-trim { overflow: hidden; z-index: 1; }
+.christmas-trim::before {
+  content: ""; background: url('/natal/luzes.svg') center top / 100% auto no-repeat;
+}
+.christmas-snow {
+  height: 200%; top: -100%; opacity: .55;
+  background: url('/natal/neve.svg') center top / 100% 50% repeat-y;
+  animation: snow-drift 17s linear infinite;
+}
+@keyframes snow-drift { to { transform: translateY(50%); } }
+.christmas-trim[data-paused="true"] .christmas-snow { animation-play-state: paused; }
+@media (prefers-reduced-motion: reduce) {
+  .christmas-trim .christmas-snow { animation: none; }
+}
+
+.storefront[data-season="natal"] {
+  --sf-bg: #fff9ed;
+  --sf-glass: #fff9edfa;
+  --sf-ink: #193e30;
+  --sf-muted: #58564c;
+  --sf-faint: #695d4a;
+  --sf-secondary: #214c39;
+  --sf-line: #e6d6b8;
+  --sf-gold: #c9a24a;
+  --sf-pine: #1f4d3a;
+  --sf-eyebrow: var(--sf-pine);
+  --sf-rule: var(--sf-gold);
+  --sf-tabs: #f2ead7;
+  --sf-stamp: var(--sf-pine);
+  --sf-stamp-ring: #eed295;
+  --sf-stamp-ink: #fff6d9;
+  --sf-category: #375346;
+  --sf-category-hover: #f1e6cf;
+  --sf-card-hover-line: var(--sf-gold);
+  --sf-add-ink: var(--sf-pine);
+  --sf-add-bg: #edf4ec;
+  --sf-add-line: #c3d9c8;
+  --sf-footer: #655742;
+}
+.storefront[data-season="natal"] .storefront-photo-stamp {
+  top: 13%; transform: rotate(7deg); padding: 12px;
+  box-shadow: 0 0 0 4px var(--sf-pine), 0 6px 16px #21160044;
+}
+.storefront[data-season="natal"] .storefront-photo-stamp b {
+  font-size: clamp(19px, 2vw, 26px); line-height: .98;
+}
+.storefront[data-season="natal"] .storefront-photo-stamp::before {
+  content: ""; width: 32px; height: 21px; align-self: center;
+  background: url('/natal/azevinho.svg') center / contain no-repeat;
+}
+.storefront[data-season="natal"] .menu-section-title::after {
+  content: ""; width: clamp(30px, 7vw, 90px); height: 1px; margin-left: 6px;
+  background: linear-gradient(90deg, var(--sf-gold), transparent);
+}
+.christmas-badge {
+  position: absolute; right: 10px; top: 10px; padding: 4px 10px 4px 32px;
+  background: var(--sf-bg) url('/natal/azevinho.svg') 6px center / 22px auto no-repeat;
+  color: var(--sf-pine); border-radius: 20px; font-size: 12px; font-weight: 700;
+  pointer-events: none;
+}
+@media (max-width: 639px) {
+  .christmas-badge { width: 28px; height: 28px; padding: 0; font-size: 0; background-position: center; }
+  .storefront[data-season="natal"] .menu-section-title::after { width: 24px; margin-left: 0; }
+}
