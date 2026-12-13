@@ -1,3 +1,5 @@
+import { formatBusinessHours } from './timeUtils';
+
 /**
  * Função para verificar as configurações atuais do banco de dados
  */
@@ -17,8 +19,7 @@ export async function checkCurrentConfig() {
             if (data.data.businessHours?.sunday) {
                 console.log('Configuração do domingo:', data.data.businessHours.sunday);
                 console.log('Domingo está aberto:', data.data.businessHours.sunday.open);
-                console.log('Horário de início:', data.data.businessHours.sunday.start);
-                console.log('Horário de fim:', data.data.businessHours.sunday.end);
+                console.log('Turnos de domingo:', formatBusinessHours(data.data.businessHours.sunday));
             } else {
                 console.log('ERRO: Configuração do domingo não encontrada!');
             }
