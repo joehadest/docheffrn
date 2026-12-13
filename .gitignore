@@ -37,3 +37,6 @@ handleCategory*
 item.*
 setSelectedPasta*
 .vercel
+
+# Capturas e medições locais de QA
+.qa/
