@@ -163,3 +163,22 @@ html:has(.admin-theme) {
   .admin-sidebar .admin-nav { background: #271c18; }
   .admin-sidebar .admin-mobile-brand button { background: rgb(255 238 218 / 0.08); }
 }
+
+/* Contrast on dark brand panels and the lighter menu workspace. */
+.admin-login-story > .text-gray-400,
+.admin-mobile-brand-identity .text-gray-400 { color: var(--ad-muted); }
+.admin-menu-page .admin-toolbar [role="status"] { color: var(--ad-muted); }
+.admin-menu-page .admin-item-title { line-height: 1.35; }
+.admin-menu-page .admin-item-card:focus-within { border-color: var(--ad-focus); }
+.admin-login-form a:focus-visible { border-radius: 4px; }
+@media (max-width: 767px) {
+  .admin-sidebar .admin-nav button[aria-current='page'] > span[aria-hidden='true']:first-child { color: var(--ad-text); }
+  .admin-menu-page .admin-page-heading { margin-bottom: 16px; gap: 12px; }
+  .admin-menu-page .admin-description { margin-top: 6px; }
+  .admin-menu-page .admin-toolbar { padding: 12px; gap: 10px; margin-bottom: 16px; }
+}
+@media (max-width: 639px) {
+  .admin-menu-page .admin-toolbar { display: grid; grid-template-columns: 1fr auto; align-items: center; }
+  .admin-menu-page .admin-toolbar select { grid-column: 1 / -1; }
+  .admin-menu-page .admin-toolbar button { min-height: 44px; }
+}

@@ -261,10 +261,10 @@ export default function AdminSettings() {
                     <div className="space-y-1">
                         {/* Cabeçalho das colunas */}
                         <div className="admin-hours-row admin-hours-head">
-                            <span className="text-[10px] uppercase tracking-widest text-gray-600 font-bold">Dia</span>
+                            <span className="text-xs uppercase tracking-widest text-gray-600 font-bold">Dia</span>
                             <div className="admin-hours-times">
-                                <span className="text-[10px] uppercase tracking-widest text-gray-600 font-bold text-center">Abertura</span>
-                                <span className="text-[10px] uppercase tracking-widest text-gray-600 font-bold text-center">Fechamento</span>
+                                <span className="text-xs uppercase tracking-widest text-gray-600 font-bold text-center">Abertura</span>
+                                <span className="text-xs uppercase tracking-widest text-gray-600 font-bold text-center">Fechamento</span>
                             </div>
                         </div>
 

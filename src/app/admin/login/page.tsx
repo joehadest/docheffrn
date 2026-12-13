@@ -58,12 +58,12 @@ export default function LoginPage() {
                     <h1 id="login-title" className="text-3xl font-bold tracking-tight">Bem-vindo de volta</h1>
                     <p className="admin-description mb-8">Entre para gerenciar seu restaurante.</p>
                     <form onSubmit={handleSubmit} aria-labelledby="login-title" className="space-y-5">
-                        <div><label htmlFor="password" className="form-label">Senha de acesso</label><div className="relative"><input id="password" name="password" autoComplete="current-password" type={showPassword ? 'text' : 'password'} required value={password} onChange={event => { setPassword(event.target.value); setError(''); }} disabled={isLoading} className="form-input pr-20" placeholder="Digite sua senha" aria-invalid={!!error} aria-describedby={error ? 'login-error' : undefined} ref={passwordInputRef} /><button type="button" aria-label={showPassword ? 'Ocultar senha' : 'Mostrar senha'} aria-pressed={showPassword} onClick={() => setShowPassword(!showPassword)} className="absolute right-2 top-1 text-xs text-gray-300 min-h-9 px-2">{showPassword ? 'Ocultar' : 'Mostrar'}</button></div></div>
+                        <div><label htmlFor="password" className="form-label">Senha de acesso</label><div className="relative"><input id="password" name="password" autoComplete="current-password" type={showPassword ? 'text' : 'password'} required value={password} onChange={event => { setPassword(event.target.value); setError(''); }} disabled={isLoading} className="form-input pr-20" placeholder="Digite sua senha" aria-invalid={!!error} aria-describedby={error ? 'login-error' : undefined} ref={passwordInputRef} /><button type="button" aria-label={showPassword ? 'Ocultar senha' : 'Mostrar senha'} aria-pressed={showPassword} onClick={() => setShowPassword(!showPassword)} className="absolute right-2 top-0 text-xs text-gray-300 min-h-11 px-2">{showPassword ? 'Ocultar' : 'Mostrar'}</button></div></div>
                         {error && <p id="login-error" role="alert" className="text-sm text-red-300 bg-red-950/30 border border-red-800 p-3 rounded-xl">{error}</p>}
                         <button type="submit" className="form-button-primary w-full" disabled={isLoading} aria-busy={isLoading}>{isLoading ? 'Verificando acesso…' : 'Entrar no painel →'}</button>
                     </form>
                     <p className="text-xs text-gray-400 mt-6">Acesso exclusivo à equipe Do’Cheff.</p>
-                    <Link href="/" className="inline-block mt-8 text-sm text-gray-300 hover:text-white">← Voltar ao cardápio</Link>
+                    <Link href="/" className="inline-flex items-center min-h-11 mt-5 text-sm text-gray-300 hover:text-white">← Voltar ao cardápio</Link>
                 </div>
             </div>
         </main>

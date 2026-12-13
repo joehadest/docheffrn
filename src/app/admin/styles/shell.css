@@ -97,7 +97,7 @@
 .admin-nav-label {
   margin: 4px 12px 12px;
   color: var(--ad-faint);
-  font-size: 0.6875rem;
+  font-size: 0.75rem;
   font-weight: 700;
   letter-spacing: 0.14em;
   text-transform: uppercase;
@@ -194,7 +194,7 @@
   display: flex;
   align-items: center;
   gap: 10px;
-  min-height: 42px;
+  min-height: 44px;
   padding: 8px 12px;
   border-radius: var(--ad-r-md);
   color: var(--ad-muted);
@@ -332,7 +332,7 @@
     gap: 6px;
     min-height: 64px;
     padding: 8px 4px;
-    font-size: 0.6875rem;
+    font-size: 0.75rem;
     line-height: 1.15;
     text-align: center;
   }
@@ -444,7 +444,7 @@
     align-items: center;
     flex-shrink: 0;
     gap: 6px;
-    min-height: 40px;
+    min-height: 44px;
     padding: 0 14px;
     border: 1px solid var(--ad-line-2);
     border-radius: 999px;
@@ -498,7 +498,7 @@
     padding: 5px 2px;
     border: 0;
     border-radius: 14px;
-    font-size: 0.6875rem;
+    font-size: 0.75rem;
     letter-spacing: 0;
   }
 
@@ -561,7 +561,7 @@
   }
 
   .admin-nav button {
-    font-size: 0.625rem;
+    font-size: 0.75rem;
   }
 
   .admin-nav button > span[aria-hidden='true']:first-child {
