@@ -1,96 +1,126 @@
 'use client';
+
 import React, { useState, useEffect, Suspense } from 'react';
 import { useSearchParams, useRouter } from 'next/navigation';
+import { LuArrowLeft } from 'react-icons/lu';
 import MenuDisplay from '@/components/MenuDisplay';
 import RecentOrders from '@/components/RecentOrders';
+import { useSeason } from '@/components/Season';
 import { MenuProvider } from '@/contexts/MenuContext';
 import { CartProvider } from '@/contexts/CartContext';
-import { motion } from 'framer-motion';
 
 function HomeContent() {
-    const searchParams = useSearchParams();
-    const router = useRouter();
-    const tabParam = searchParams?.get('tab') ?? null;
-    const [activeTab, setActiveTab] = useState<'menu' | 'orders'>(tabParam === 'orders' ? 'orders' : 'menu');
-    const [hasNotification, setHasNotification] = useState(false);
+  const searchParams = useSearchParams();
+  const router = useRouter();
+  const isNatal = useSeason() === 'natal';
+  const tabParam = searchParams?.get('tab') ?? null;
+  const [activeTab, setActiveTab] = useState<'menu' | 'orders'>(
+    tabParam === 'orders' ? 'orders' : 'menu'
+  );
+  const [hasNotification, setHasNotification] = useState(false);
 
-    useEffect(() => {
-        setActiveTab(tabParam === 'orders' ? 'orders' : 'menu');
-    }, [tabParam]);
+  useEffect(() => {
+    setActiveTab(tabParam === 'orders' ? 'orders' : 'menu');
+  }, [tabParam]);
 
-    useEffect(() => {
-        const checkNotifications = () => {
-            const notifyOrders = JSON.parse(localStorage.getItem('notifyOrders') || '[]');
-            setHasNotification(notifyOrders.length > 0);
-        };
-        checkNotifications();
-        const interval = setInterval(checkNotifications, 5000);
-        return () => clearInterval(interval);
-    }, []);
-
-    useEffect(() => {
-        window.dispatchEvent(new CustomEvent('docheff-tab-state', { detail: { tab: activeTab, hasNotification } }));
-    }, [activeTab, hasNotification]);
-
-    const goMenu = () => {
-        setActiveTab('menu');
-        router.replace('/', { scroll: false });
-    };
-
-    const goOrders = () => {
-        setActiveTab('orders');
+  useEffect(() => {
+    const checkNotifications = () => {
+      try {
+        const notifyOrders = JSON.parse(localStorage.getItem('notifyOrders') || '[]');
+        setHasNotification(Array.isArray(notifyOrders) && notifyOrders.length > 0);
+      } catch {
         setHasNotification(false);
-        router.replace('/?tab=orders', { scroll: false });
+      }
     };
+    checkNotifications();
+    const interval = setInterval(checkNotifications, 5000);
+    return () => clearInterval(interval);
+  }, []);
 
-    useEffect(() => {
-        const onMenu = () => goMenu();
-        const onOrders = () => goOrders();
-        window.addEventListener('docheff-tab-menu', onMenu);
-        window.addEventListener('docheff-tab-orders', onOrders);
-        return () => {
-            window.removeEventListener('docheff-tab-menu', onMenu);
-            window.removeEventListener('docheff-tab-orders', onOrders);
-        };
-        // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, []);
-
-    return (
-        <div className="min-h-screen">
-            {activeTab === 'menu' ? (
-                <MenuDisplay showHero />
-            ) : (
-                <div className="mx-auto max-w-7xl px-4 py-6 sm:px-6 sm:py-8">
-                    <div className="mb-6 flex items-end justify-between gap-3">
-                        <div>
-                            <p className="text-[11px] font-bold uppercase tracking-widest text-ink-faint">Acompanhamento</p>
-                            <h1 className="font-display text-2xl font-bold text-ink sm:text-3xl">Seus pedidos</h1>
-                            <p className="mt-1 text-sm text-ink-muted">Status em tempo real pelo seu telefone</p>
-                        </div>
-                        <motion.button
-                            whileTap={{ scale: 0.97 }}
-                            type="button"
-                            onClick={goMenu}
-                            className="shrink-0 rounded-full border border-white/10 bg-white/[0.04] px-4 py-2 text-sm font-semibold text-ink transition hover:bg-white/[0.08]"
-                        >
-                            Cardápio
-                        </motion.button>
-                    </div>
-                    <RecentOrders />
-                </div>
-            )}
-        </div>
+  useEffect(() => {
+    window.dispatchEvent(
+      new CustomEvent('docheff-tab-state', { detail: { tab: activeTab, hasNotification } })
     );
+  }, [activeTab, hasNotification]);
+
+  const goMenu = () => {
+    setActiveTab('menu');
+    router.replace('/', { scroll: false });
+  };
+
+  const goOrders = () => {
+    setActiveTab('orders');
+    setHasNotification(false);
+    router.replace('/?tab=orders', { scroll: false });
+  };
+
+  useEffect(() => {
+    const onMenu = () => goMenu();
+    const onOrders = () => goOrders();
+    window.addEventListener('docheff-tab-menu', onMenu);
+    window.addEventListener('docheff-tab-orders', onOrders);
+    return () => {
+      window.removeEventListener('docheff-tab-menu', onMenu);
+      window.removeEventListener('docheff-tab-orders', onOrders);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  return (
+    <div className="min-h-screen">
+      {activeTab === 'menu' ? (
+        <MenuDisplay showHero />
+      ) : (
+        <div className="storefront-orders-shell">
+          <section className="storefront-orders-banner" aria-labelledby="client-orders-title">
+            <div className="relative z-10 min-w-0">
+              <span className="storefront-eyebrow">
+                {isNatal ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img
+                    src="/natal/azevinho.svg"
+                    alt=""
+                    aria-hidden="true"
+                    className="christmas-eyebrow-holly"
+                  />
+                ) : (
+                  <span />
+                )}
+                {isNatal ? "ACOMPANHAMENTO · NATAL NO DO'CHEFF" : 'ACOMPANHAMENTO EM TEMPO REAL'}
+              </span>
+              <h1 id="client-orders-title">
+                Seus <em>pedidos.</em>
+              </h1>
+              <p>
+                Acompanhe cada etapa do preparo até a entrega, consulte o histórico pelo seu telefone e envie comprovantes PIX com facilidade.
+              </p>
+            </div>
+
+            <button
+              type="button"
+              onClick={goMenu}
+              className="storefront-orders-back relative z-10 shrink-0"
+            >
+              <LuArrowLeft className="h-4 w-4" aria-hidden="true" />
+              Voltar ao cardápio
+            </button>
+          </section>
+
+          <RecentOrders onGoMenu={goMenu} />
+        </div>
+      )}
+    </div>
+  );
 }
 
 export default function Home() {
-    return (
-        <CartProvider>
-            <MenuProvider>
-                <Suspense fallback={<div className="min-h-[50vh]" />}>
-                    <HomeContent />
-                </Suspense>
-            </MenuProvider>
-        </CartProvider>
-    );
+  return (
+    <CartProvider>
+      <MenuProvider>
+        <Suspense fallback={<div className="min-h-[50vh]" />}>
+          <HomeContent />
+        </Suspense>
+      </MenuProvider>
+    </CartProvider>
+  );
 }

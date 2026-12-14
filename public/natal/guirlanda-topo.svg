@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 44" fill="none">
+  <defs>
+    <radialGradient id="g-glow">
+      <stop stop-color="#fff8d6" />
+      <stop offset=".35" stop-color="#f6c760" stop-opacity=".65" />
+      <stop offset="1" stop-color="#f6c760" stop-opacity="0" />
+    </radialGradient>
+    <radialGradient id="r-glow">
+      <stop stop-color="#ffe4e6" />
+      <stop offset=".38" stop-color="#e11d48" stop-opacity=".55" />
+      <stop offset="1" stop-color="#e11d48" stop-opacity="0" />
+    </radialGradient>
+    <g id="dot-g">
+      <path d="M0 0v5" stroke="#8a6830" stroke-width="1.5" />
+      <circle cy="9" r="11" fill="url(#g-glow)" />
+      <circle cy="8.5" r="2.4" fill="#fff7d1" />
+    </g>
+    <g id="dot-r">
+      <path d="M0 0v5" stroke="#8a6830" stroke-width="1.5" />
+      <circle cy="9" r="10" fill="url(#r-glow)" />
+      <circle cy="8.5" r="2.3" fill="#fecdd3" />
+    </g>
+  </defs>
+  <path d="M0 2Q75 20 150 2Q225 20 300 2Q375 20 450 2Q525 20 600 2" stroke="#c9a24a" stroke-opacity=".55" stroke-width="1.2" />
+  <use href="#dot-g" x="38" y="8" />
+  <use href="#dot-r" x="75" y="11" />
+  <use href="#dot-g" x="112" y="8" />
+  <use href="#dot-g" x="188" y="8" />
+  <use href="#dot-r" x="225" y="11" />
+  <use href="#dot-g" x="262" y="8" />
+  <use href="#dot-g" x="338" y="8" />
+  <use href="#dot-r" x="375" y="11" />
+  <use href="#dot-g" x="412" y="8" />
+  <use href="#dot-g" x="488" y="8" />
+  <use href="#dot-r" x="525" y="11" />
+  <use href="#dot-g" x="562" y="8" />
+</svg>

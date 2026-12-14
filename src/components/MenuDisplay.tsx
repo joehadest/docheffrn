@@ -4,6 +4,8 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { useMenu } from '@/contexts/MenuContext';
 import ItemModal from './ItemModal';
 import Cart from './Cart';
+import { useSeason } from './Season';
+import { christmas } from '@/lib/seasonalTheme';
 import MenuHero from './MenuHero';
 import { MenuItem, Category } from '@/types/menu';
 import Image from 'next/image';
@@ -48,6 +50,7 @@ function MenuItemCard({
     isOpen: boolean;
     onClick: () => void;
 }) {
+    const season = useSeason();
     return (
         <motion.article
             variants={itemVariants}
@@ -66,7 +69,10 @@ function MenuItemCard({
                 ) : (
                     <div className="flex h-full w-full items-center justify-center text-4xl opacity-40"><FaUtensils aria-hidden="true" /></div>
                 )}
-                {item.destaque && (
+                {season === 'natal' && item.destaque && (
+                    <span className="christmas-badge" aria-hidden="true">{christmas.badge}</span>
+                )}
+                {item.destaque && season !== 'natal' && (
                     <div className="storefront-product-badge">
                         <FaStar aria-hidden="true" /> <span>Destaque</span>
                     </div>
@@ -133,6 +139,8 @@ function MenuSkeleton({ showHero }: { showHero?: boolean }) {
 }
 
 export default function MenuDisplay({ showHero = false }: { showHero?: boolean }) {
+    const season = useSeason();
+    const isNatal = season === 'natal';
     const [search, setSearch] = useState('');
     const [allowHalfAndHalf, setAllowHalfAndHalf] = useState(true);
     const [showSuccessMessage, setShowSuccessMessage] = useState(false);
@@ -672,8 +680,29 @@ export default function MenuDisplay({ showHero = false }: { showHero?: boolean }
 
             <div className="mx-auto max-w-7xl px-4 py-6 sm:px-6 sm:py-8">
                 <div className="storefront-menu-intro">
-                    <div><span className="storefront-eyebrow">ESCOLHA. COMBINE. APROVEITE.</span><h2>Hoje pede <em>Do&apos;Cheff.</em></h2><p>Encontre seu favorito e monte o pedido do seu jeito.</p></div>
-                    <label className="storefront-search"><FaSearch aria-hidden="true" /><span className="sr-only">Buscar no cardápio</span><input type="search" value={search} onChange={event => setSearch(event.target.value)} placeholder="O que vai ser hoje?" />{search && <button type="button" onClick={() => setSearch('')} aria-label="Limpar busca">×</button>}</label>
+                    <div>
+                        <span className="storefront-eyebrow">
+                            {isNatal && (
+                                // eslint-disable-next-line @next/next/no-img-element
+                                <img src="/natal/azevinho.svg" alt="" aria-hidden="true" className="christmas-eyebrow-holly" />
+                            )}
+                            {isNatal ? christmas.menuEyebrow : 'ESCOLHA. COMBINE. APROVEITE.'}
+                        </span>
+                        <h2>
+                            {isNatal ? (
+                                <>
+                                    {christmas.menuTitleStart}
+                                    <em>{christmas.menuTitleHighlight}</em>
+                                </>
+                            ) : (
+                                <>
+                                    Hoje pede <em>Do&apos;Cheff.</em>
+                                </>
+                            )}
+                        </h2>
+                        <p>{isNatal ? christmas.menuSubtitle : 'Encontre seu favorito e monte o pedido do seu jeito.'}</p>
+                    </div>
+                    <label className="storefront-search"><FaSearch aria-hidden="true" /><span className="sr-only">Buscar no cardápio</span><input type="search" value={search} onChange={event => setSearch(event.target.value)} placeholder={isNatal ? 'Qual sabor vai para a sua ceia?' : 'O que vai ser hoje?'} />{search && <button type="button" onClick={() => setSearch('')} aria-label="Limpar busca">×</button>}</label>
                 </div>
                 {!isRestaurantOpen && (
                     <div className="storefront-closed-notice mb-8 rounded-2xl px-4 py-3.5 text-sm">
@@ -738,7 +767,41 @@ export default function MenuDisplay({ showHero = false }: { showHero?: boolean }
                     ))}
                 </motion.div>
 
-                <footer className="storefront-footer"><div><strong>Do&apos;Cheff</strong><span>Seu próximo momento favorito.</span></div><span>Alto Rodrigues, RN · Pedidos pelo WhatsApp</span><button type="button" onClick={() => window.dispatchEvent(new Event('docheff-open-info'))}>Horários e informações ↗</button></footer>
+                <footer className={`storefront-footer ${isNatal ? 'christmas-footer' : ''}`}>
+                    {isNatal ? (
+                        <>
+                            <div className="christmas-footer-brand">
+                                <div className="christmas-footer-heading">
+                                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                                    <img src="/natal/azevinho.svg" alt="" aria-hidden="true" className="christmas-footer-holly" />
+                                    <strong>{christmas.footerHeading}</strong>
+                                </div>
+                                <p className="christmas-footer-copy">{christmas.footerMessage}</p>
+                                <div className="christmas-tricolor" aria-hidden="true">
+                                    <span />
+                                    <span />
+                                    <span />
+                                </div>
+                            </div>
+                            <div className="christmas-footer-meta">
+                                <span>Alto Rodrigues, RN · Pedidos pelo WhatsApp</span>
+                                <button
+                                    type="button"
+                                    className="christmas-footer-btn"
+                                    onClick={() => window.dispatchEvent(new Event('docheff-open-info'))}
+                                >
+                                    Horários e informações ↗
+                                </button>
+                            </div>
+                        </>
+                    ) : (
+                        <>
+                            <div><strong>Do&apos;Cheff</strong><span>Seu próximo momento favorito.</span></div>
+                            <span>Alto Rodrigues, RN · Pedidos pelo WhatsApp</span>
+                            <button type="button" onClick={() => window.dispatchEvent(new Event('docheff-open-info'))}>Horários e informações ↗</button>
+                        </>
+                    )}
+                </footer>
 
                 <AnimatePresence>
                     {selectedItem && <ItemModal item={selectedItem} onClose={() => setSelectedItem(null)} onAddToCart={(item, quantity, unitPrice, observation, size, border, extras) => handleAddToCart(item, quantity, unitPrice, observation, size, border, extras)} allPizzas={allPizzas} allowHalfAndHalf={allowHalfAndHalf} categories={categories} />}

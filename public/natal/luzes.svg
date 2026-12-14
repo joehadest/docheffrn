@@ -1,0 +1,66 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 120" fill="none">
+  <defs>
+    <radialGradient id="halo-warm">
+      <stop stop-color="#fff8d6" />
+      <stop offset=".32" stop-color="#ffd26e" stop-opacity=".68" />
+      <stop offset="1" stop-color="#f59e0b" stop-opacity="0" />
+    </radialGradient>
+    <radialGradient id="halo-ruby">
+      <stop stop-color="#ffe2dc" />
+      <stop offset=".34" stop-color="#ef4444" stop-opacity=".6" />
+      <stop offset="1" stop-color="#991b1b" stop-opacity="0" />
+    </radialGradient>
+    <radialGradient id="gold-ball" cx=".3" cy=".25" r=".78">
+      <stop stop-color="#fff6cc" />
+      <stop offset=".45" stop-color="#dfb154" />
+      <stop offset="1" stop-color="#85511b" />
+    </radialGradient>
+    <radialGradient id="ruby-ball" cx=".3" cy=".25" r=".78">
+      <stop stop-color="#fda4af" />
+      <stop offset=".4" stop-color="#c81e2b" />
+      <stop offset="1" stop-color="#6b1019" />
+    </radialGradient>
+    <g id="lamp-warm">
+      <path d="M0 0v8" stroke="#85602c" stroke-width="2.6" stroke-linecap="round" />
+      <circle cy="14" r="22" fill="url(#halo-warm)" />
+      <ellipse cy="13" rx="3.4" ry="5.5" fill="#fff7d6" />
+    </g>
+    <g id="lamp-ruby">
+      <path d="M0 0v8" stroke="#85602c" stroke-width="2.6" stroke-linecap="round" />
+      <circle cy="14" r="20" fill="url(#halo-ruby)" />
+      <ellipse cy="13" rx="3.2" ry="5.2" fill="#fecaca" />
+    </g>
+    <g id="ornament-gold">
+      <path d="M0 0v22" stroke="#e5c176" stroke-width="1.2" />
+      <rect x="-4.5" y="21" width="9" height="5.5" rx="1.6" fill="#d4a24a" />
+      <circle cy="40" r="15" fill="url(#gold-ball)" />
+      <path d="M-13 38c4 4 9 4 13 0s9-4 13 0" stroke="#fff2c2" stroke-opacity=".7" stroke-width="1.2" />
+    </g>
+    <g id="ornament-ruby">
+      <path d="M0 0v26" stroke="#e5c176" stroke-width="1.2" />
+      <rect x="-4" y="25" width="8" height="5" rx="1.5" fill="#d4a24a" />
+      <circle cy="42" r="13" fill="url(#ruby-ball)" />
+      <circle cx="-4" cy="37" r="3" fill="#fff" fill-opacity=".32" />
+    </g>
+  </defs>
+  <!-- Cordão duplo em curva elegante -->
+  <path d="M-12 6Q170 76 355 8Q540 76 732 4" stroke="#452f16" stroke-width="3" />
+  <path d="M-12 5Q170 75 355 7Q540 75 732 3" stroke="#e4be73" stroke-width="1.2" stroke-opacity=".85" />
+  <!-- Lâmpadas -->
+  <use href="#lamp-warm" x="28" y="20" />
+  <use href="#lamp-ruby" x="92" y="37" />
+  <use href="#lamp-warm" x="158" y="43" />
+  <use href="#lamp-warm" x="224" y="38" />
+  <use href="#lamp-ruby" x="290" y="24" />
+  <use href="#lamp-warm" x="355" y="8" />
+  <use href="#lamp-ruby" x="422" y="23" />
+  <use href="#lamp-warm" x="490" y="38" />
+  <use href="#lamp-warm" x="556" y="42" />
+  <use href="#lamp-ruby" x="624" y="35" />
+  <use href="#lamp-warm" x="688" y="19" />
+  <!-- Bolas delicadas -->
+  <use href="#ornament-gold" x="60" y="29" />
+  <use href="#ornament-ruby" x="190" y="41" transform="scale(.86) translate(31 7)" />
+  <use href="#ornament-gold" x="522" y="40" transform="scale(.82) translate(115 9)" />
+  <use href="#ornament-ruby" x="656" y="27" />
+</svg>

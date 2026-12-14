@@ -1,8 +1,9 @@
 import type { Metadata } from 'next';
+import { AdminTheme } from '@/components/Season';
 import '../admin.css';
 
 export const metadata: Metadata = {
-  title: 'Painel Admin | Do Cheff',
+  title: "Painel Admin | Do'Cheff",
   robots: 'noindex',
 };
 
@@ -11,9 +12,5 @@ export default function AdminProtectedLayout({
 }: {
   children: React.ReactNode;
 }) {
-  return (
-    <div className="admin-theme">
-      {children}
-    </div>
-  );
+  return <AdminTheme>{children}</AdminTheme>;
 }

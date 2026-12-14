@@ -6,6 +6,7 @@ import { usePathname, useRouter } from 'next/navigation';
 import { isRestaurantOpen } from '../utils/timeUtils';
 import type { BusinessHoursConfig } from '../utils/timeUtils';
 import RestaurantInfo from './RestaurantInfo';
+import { useSeason } from './Season';
 import { DEFAULT_WHATSAPP_NUMBER } from '@/utils/whatsapp';
 import { FaRegCompass, FaArrowUpRightFromSquare } from 'react-icons/fa6';
 
@@ -20,6 +21,7 @@ export default function Header() {
     const pathname = usePathname();
     const router = useRouter();
     const isHome = pathname === '/' || pathname === '';
+    const isNatal = useSeason() === 'natal';
 
     const closeInfo = useCallback(() => setShowInfo(false), []);
 
@@ -81,16 +83,25 @@ export default function Header() {
                     animate={{ opacity: 1, y: 0 }}
                     className="flex items-center gap-2.5"
                 >
-                    <Image
-                        src="/logo.jpg"
-                        alt="Do'Cheff"
-                        width={40}
-                        height={40}
-                        className="h-9 w-9 rounded-full object-cover ring-1 ring-white/15 sm:h-10 sm:w-10"
-                        priority
-                    />
-                    <span className="font-display text-base font-bold tracking-tight text-ink sm:text-lg">
-                        Do&apos;Cheff
+                    <span className={isNatal ? 'christmas-header-logo' : 'relative inline-flex'}>
+                        <Image
+                            src="/logo.jpg"
+                            alt="Do'Cheff"
+                            width={40}
+                            height={40}
+                            className="h-9 w-9 rounded-full object-cover ring-1 ring-white/15 sm:h-10 sm:w-10"
+                            priority
+                        />
+                    </span>
+                    <span className="flex items-center gap-2">
+                        <span className="font-display text-base font-bold tracking-tight text-ink sm:text-lg">
+                            Do&apos;Cheff
+                        </span>
+                        {isNatal && (
+                            <span className="christmas-brand-pill" aria-hidden="true">
+                                Natal
+                            </span>
+                        )}
                     </span>
                 </motion.button>
 

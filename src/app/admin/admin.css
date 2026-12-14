@@ -1,41 +1,86 @@
 /* ==========================================================================
-   Admin panel styles — entry point.
-
-   tokens      design tokens and the Tailwind palette remap
-   base        canvas, typography, focus, form controls, buttons
-   shell       sidebar / rail / mobile tab bar, topbar, page container
-   components  cards, stats, chips, tables, charts, toasts, dashboards
-   dialogs     modals and bottom sheets
-   pages       menu, categories, tables, settings, finance
-   login       sign-in screen
-   mobile      phone and touch refinements, loaded last so they win
-
-   Orders and kitchen styles live in components/admin/admin-operations.css and
-   deliveries in components/admin/admin-deliveries.css; both read the tokens.
-   Everything is scoped to .admin-theme or an admin-prefixed class, so the
-   public menu is never affected.
+   Admin minimal scope — Todo o layout e componentes usam Tailwind CSS v4.
+   Este arquivo contém apenas o isolamento do canvas em relação ao storefront,
+   variáveis de terceiros (EmojiPickerReact) e z-index dos modais reutilizados
+   em Mesas (ItemModal / PastaModal).
    ========================================================================== */
 
-@import './styles/tokens.css';
-@import './styles/base.css';
-@import './styles/shell.css';
-@import './styles/components.css';
-@import './styles/dialogs.css';
-@import './styles/pages.css';
-@import './styles/login.css';
-@import './styles/refresh.css';
-@import './styles/mobile.css';
-
-.admin-theme .admin-open-status[data-open='true'] {
-  border-color: #b6dcc3;
-  background: #e7f5eb;
-  color: #175b38;
+.admin-theme {
+  color-scheme: dark;
 }
 
-.admin-theme .admin-open-status[data-open='false'] {
-  border-color: #edb9af;
-  background: #fff0ec;
-  color: #9f3025;
+html:has(.admin-theme) {
+  color-scheme: dark;
+  background: #09090b;
+  scrollbar-color: rgb(255 255 255 / 0.18) #09090b;
 }
 
-.admin-theme .admin-open-status-dot { background: currentColor; }
+html[data-season='natal']:has(.admin-theme) {
+  background: #080c0a;
+  scrollbar-color: rgb(201 162 74 / 0.25) #080c0a;
+}
+
+/* Remove os overlays atmosféricos do cardápio público quando dentro do /admin */
+html:has(.admin-theme) body::before,
+html:has(.admin-theme) body::after {
+  display: none;
+}
+
+.admin-theme * {
+  scrollbar-width: thin;
+  scrollbar-color: rgb(255 255 255 / 0.16) transparent;
+}
+
+.admin-theme ::selection {
+  background: rgb(239 68 68 / 0.35);
+  color: #fff;
+}
+
+/* Tema escuro alinhado para o EmojiPicker (editor de categorias) */
+.admin-theme .EmojiPickerReact {
+  --epr-dark-bg-color: #121216;
+  --epr-dark-category-label-bg-color: #121216;
+  --epr-dark-search-input-bg-color: #0b0b0e;
+  --epr-dark-search-input-bg-color-active: #0b0b0e;
+  --epr-dark-picker-border-color: rgb(255 255 255 / 0.1);
+  --epr-dark-hover-bg-color: rgb(239 68 68 / 0.16);
+  --epr-dark-focus-bg-color: rgb(239 68 68 / 0.22);
+  --epr-dark-highlight-color: #fca5a5;
+  --epr-dark-text-color: #f4f4f5;
+  --epr-dark-category-icon-active-color: #ef4444;
+  --epr-picker-border-radius: 14px;
+  --epr-search-input-border-radius: 10px;
+  font-family: var(--font-sans), system-ui, sans-serif;
+}
+
+/* Harmonização dos modais públicos (ItemModal / PastaModal) reutilizados em Mesas */
+.admin-theme .product-modal-overlay {
+  z-index: 100;
+  background: rgb(0 0 0 / 0.78);
+  backdrop-filter: blur(8px);
+}
+
+.admin-theme .product-modal-panel {
+  border-color: rgb(255 255 255 / 0.12);
+  background: #131317;
+}
+
+.admin-theme .product-modal-body {
+  background: #131317;
+}
+
+.admin-theme .product-modal-footer {
+  border-color: rgb(255 255 255 / 0.08);
+  background: #0e0e12;
+}
+
+/* Neve sutil no painel da marca do login quando o tema de Natal está ativo */
+.admin-login-christmas .christmas-snow {
+  opacity: 0.28;
+}
+
+.admin-login-christmas-mobile .christmas-snow {
+  display: none;
+}
+
+
