@@ -465,9 +465,155 @@ body:has(.storefront[data-season="natal"]) {
   box-shadow: 0 12px 32px rgba(143, 24, 29, 0.45);
 }
 
-/* ---------- Modal "Sobre a casa" no Natal ---------- */
-.storefront[data-season="natal"] .restaurant-info-heading {
-  background: linear-gradient(135deg, #163d2d, #0c251b);
+/* ---------- Modal "Sobre a casa" no Natal (portal em document.body) ---------- */
+.restaurant-info-backdrop[data-season="natal"] {
+  background: rgba(7, 22, 16, 0.8);
+}
+
+.restaurant-info-backdrop[data-season="natal"] .restaurant-info-panel {
+  border-color: rgba(212, 168, 83, 0.48);
+  background: #fbf4e4;
+  color: #163327;
+  box-shadow:
+    0 32px 100px rgba(4, 15, 11, 0.72),
+    0 0 0 1px rgba(242, 210, 130, 0.16);
+}
+
+.restaurant-info-backdrop[data-season="natal"] .restaurant-info-heading {
+  background:
+    radial-gradient(360px 220px at 8% 10%, rgba(212, 168, 83, 0.2), transparent 65%),
+    linear-gradient(135deg, #163d2d 0%, #0d261c 60%, #091c14 100%);
+  border-bottom: 1px solid rgba(212, 168, 83, 0.36);
+}
+
+.restaurant-info-backdrop[data-season="natal"] .restaurant-info-heading::before {
+  border-color: rgba(242, 210, 130, 0.22);
+}
+
+.restaurant-info-backdrop[data-season="natal"] .restaurant-info-heading::after {
+  background:
+    radial-gradient(280px 180px at 88% 90%, rgba(179, 34, 39, 0.28), transparent 70%),
+    linear-gradient(95deg, rgba(12, 37, 27, 0.96) 0%, rgba(15, 44, 32, 0.9) 48%, rgba(12, 37, 27, 0.42) 100%);
+}
+
+.restaurant-info-backdrop[data-season="natal"] .restaurant-info-christmas-trim {
+  z-index: 2;
+}
+
+.restaurant-info-backdrop[data-season="natal"] .restaurant-info-christmas-trim::before {
+  background: url('/natal/guirlanda-topo.svg') left top / 340px 22px repeat-x;
+  height: 24px;
+  bottom: auto;
+  opacity: 0.9;
+}
+
+.restaurant-info-backdrop[data-season="natal"] .restaurant-info-christmas-trim .christmas-snow {
+  opacity: 0.32;
+}
+
+.restaurant-info-backdrop[data-season="natal"] .restaurant-info-logo {
+  background: linear-gradient(135deg, #f6dc93, #b8852b, #f6dc93);
+  box-shadow: 0 0 18px -4px rgba(242, 210, 130, 0.65);
+}
+
+.restaurant-info-backdrop[data-season="natal"] .restaurant-info-logo::after {
+  content: "";
+  position: absolute;
+  top: -5px;
+  right: -6px;
+  width: 17px;
+  height: 13px;
+  pointer-events: none;
+  background: url('/natal/azevinho.svg') center / contain no-repeat;
+  filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.45));
+}
+
+.restaurant-info-backdrop[data-season="natal"] .restaurant-info-kicker {
+  color: #f4d382;
+}
+
+.restaurant-info-backdrop[data-season="natal"] .restaurant-info-heading h2 {
+  color: #fffaf0;
+}
+
+.restaurant-info-backdrop[data-season="natal"] .restaurant-info-heading h2 em {
+  color: #f4cf72;
+  text-shadow: 0 2px 20px rgba(244, 207, 114, 0.28);
+}
+
+.restaurant-info-backdrop[data-season="natal"] .restaurant-info-heading p {
+  color: #dfd5c1;
+}
+
+.restaurant-info-backdrop[data-season="natal"] .restaurant-info-tags span {
+  border-color: rgba(242, 210, 130, 0.3);
+  background: rgba(12, 37, 27, 0.58);
+  color: #f6e7c3;
+}
+
+.restaurant-info-backdrop[data-season="natal"] .restaurant-info-tags span.is-festive {
+  border-color: rgba(242, 210, 130, 0.58);
+  background: linear-gradient(135deg, rgba(185, 34, 40, 0.78), rgba(141, 24, 30, 0.85));
+  color: #fff5d9;
+}
+
+.restaurant-info-backdrop[data-season="natal"] .restaurant-info-close {
+  border-color: rgba(242, 210, 130, 0.52);
+  background: rgba(12, 37, 27, 0.56);
+  color: #fff7e2;
+}
+
+.restaurant-info-backdrop[data-season="natal"] .restaurant-info-close:hover {
+  border-color: #f2d282;
+  background: rgba(212, 168, 83, 0.28);
+}
+
+.restaurant-info-backdrop[data-season="natal"] .restaurant-info-block {
+  border-color: #e4d3b0;
+  background: #fffdf8;
+}
+
+.restaurant-info-backdrop[data-season="natal"] .restaurant-info-section-icon {
+  background: linear-gradient(135deg, #163d2d, #0f2c20);
+  color: #f4d27c;
+  border: 1px solid rgba(212, 168, 83, 0.45);
+}
+
+.restaurant-info-backdrop[data-season="natal"] .restaurant-info-section-heading small {
+  color: #9e7528;
+}
+
+.restaurant-info-backdrop[data-season="natal"] .restaurant-info-block h3 {
+  color: #163327;
+}
+
+.restaurant-info-backdrop[data-season="natal"] .restaurant-info-block h3 > svg,
+.restaurant-info-backdrop[data-season="natal"] .restaurant-info-block a,
+.restaurant-info-backdrop[data-season="natal"] .restaurant-info-hours > div.is-today {
+  color: #b32227;
+}
+
+.restaurant-info-backdrop[data-season="natal"] .restaurant-info-hours > div {
+  border-top-color: #ece0c8;
+}
+
+.restaurant-info-backdrop[data-season="natal"] .restaurant-info-footer {
+  border-top-color: #e4d3b0;
+  background: #f4ebd5;
+}
+
+.restaurant-info-backdrop[data-season="natal"] .restaurant-info-footer > span {
+  color: #163327;
+}
+
+.restaurant-info-backdrop[data-season="natal"] .restaurant-info-footer button {
+  background: linear-gradient(135deg, #c9282d 0%, #9e1b20 100%);
+  border: 1px solid rgba(242, 210, 130, 0.5);
+  box-shadow: 0 10px 24px -10px rgba(179, 34, 39, 0.65);
+}
+
+.restaurant-info-backdrop[data-season="natal"] .restaurant-info-footer button:hover {
+  background: linear-gradient(135deg, #dc2f35 0%, #b32026 100%);
 }
 
 /* ---------- Página Pública de Pedidos no Natal ---------- */
@@ -520,15 +666,6 @@ body:has(.storefront[data-season="natal"]) {
   box-shadow:
     0 0 0 1px rgba(201, 157, 66, 0.22),
     0 16px 34px -16px rgba(140, 96, 20, 0.24);
-}
-
-.storefront[data-season="natal"] .restaurant-info-heading::after {
-  background: linear-gradient(90deg, rgba(12, 37, 27, 0.96) 0%, rgba(18, 52, 38, 0.9) 50%, rgba(18, 52, 38, 0.45) 100%);
-}
-
-.storefront[data-season="natal"] .restaurant-info-kicker,
-.storefront[data-season="natal"] .restaurant-info-heading h2 em {
-  color: #f4d27c;
 }
 
 /* ---------- Cartão de Boas Festas no Rodapé ---------- */

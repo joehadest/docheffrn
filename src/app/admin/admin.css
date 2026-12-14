@@ -65,8 +65,14 @@ html:has(.admin-theme) body::after {
   background: #131317;
 }
 
+.admin-theme .product-modal-scroll,
+.admin-theme .product-modal-header,
 .admin-theme .product-modal-body {
   background: #131317;
+}
+
+.admin-theme .product-modal-hero {
+  background: #0c0c0f;
 }
 
 .admin-theme .product-modal-footer {

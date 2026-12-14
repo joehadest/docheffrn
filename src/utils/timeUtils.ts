@@ -1,147 +1,198 @@
-/**
- * Utilitários para verificação de horários do estabelecimento
- */
+export const weekdays = [
+    'sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday',
+] as const;
+export type Weekday = typeof weekdays[number];
+export const dayNames: Record<Weekday, string> = {
+    sunday: 'Domingo', monday: 'Segunda-feira', tuesday: 'Terça-feira',
+    wednesday: 'Quarta-feira', thursday: 'Quinta-feira', friday: 'Sexta-feira', saturday: 'Sábado',
+};
 
-export interface BusinessHours {
-    open: boolean;
+export interface BusinessSlot {
     start: string;
     end: string;
 }
 
-export interface BusinessHoursConfig {
-    monday: BusinessHours;
-    tuesday: BusinessHours;
-    wednesday: BusinessHours;
-    thursday: BusinessHours;
-    friday: BusinessHours;
-    saturday: BusinessHours;
-    sunday: BusinessHours;
+export interface BusinessHours {
+    open: boolean;
+    slots?: BusinessSlot[];
+    /** Documentos anteriores à inclusão dos turnos. */
+    start?: string;
+    end?: string;
 }
 
-/**
- * Obtém o horário atual em formato local do Brasil
- * @returns string no formato "HH:MM"
- */
-export function getCurrentTimeUTC(): string {
-    const now = new Date();
-    // Usar toLocaleTimeString com fuso horário específico do Brasil
-    return now.toLocaleTimeString('pt-BR', { 
-        hour12: false, 
-        hour: '2-digit', 
-        minute: '2-digit',
-        timeZone: 'America/Sao_Paulo'
-    });
+export type BusinessHoursConfig = Partial<Record<Weekday, BusinessHours>>;
+export type WeeklySchedule = Record<Weekday, { open: boolean; slots: BusinessSlot[] }>;
+type Schedule = BusinessHoursConfig | null | undefined;
+
+const timeZone = 'America/Sao_Paulo';
+const clock = new Intl.DateTimeFormat('pt-BR', {
+    timeZone, hourCycle: 'h23', hour: '2-digit', minute: '2-digit',
+});
+const weekday = new Intl.DateTimeFormat('en-US', { timeZone, weekday: 'long' });
+const validTime = /^([01]\d|2[0-3]):[0-5]\d$/;
+export const maxSlots = 3;
+
+export function getCurrentTimeUTC(now = new Date()): string {
+    return clock.format(now);
 }
 
-/**
- * Dia da semana em inglês (lowercase), sempre no fuso America/Sao_Paulo.
- * Deve ser usado junto com getCurrentTimeUTC — ambos no mesmo fuso evitam
- * rejeitar pedidos no servidor (UTC) enquanto o cardápio no Brasil ainda mostra "aberto".
- */
-export function getCurrentDayOfWeek(): string {
-    const weekday = new Intl.DateTimeFormat('en-US', {
-        timeZone: 'America/Sao_Paulo',
-        weekday: 'long',
-    }).format(new Date());
-    return weekday.toLowerCase();
+export function getCurrentDayOfWeek(now = new Date()): Weekday {
+    return weekday.format(now).toLowerCase() as Weekday;
 }
 
-/** "18:00", "9:30", "18:00:00" → minutos desde meia-noite (null se inválido) */
+/** O formato legado também pode conter hora sem zero inicial ou segundos. */
 export function parseTimeToMinutes(time: string | undefined | null): number | null {
-    if (time == null || typeof time !== 'string') return null;
-    const m = time.trim().match(/^(\d{1,2}):(\d{2})(?::(\d{2}))?$/);
-    if (!m) return null;
-    const h = Number(m[1]);
-    const min = Number(m[2]);
-    if (!Number.isFinite(h) || !Number.isFinite(min) || h < 0 || h > 23 || min < 0 || min > 59) return null;
-    return h * 60 + min;
+    if (typeof time !== 'string') return null;
+    const match = time.trim().match(/^(\d{1,2}):([0-5]\d)(?::[0-5]\d)?$/);
+    if (!match || Number(match[1]) > 23) return null;
+    return Number(match[1]) * 60 + Number(match[2]);
 }
 
-/** Hora atual em minutos (0–1439) no fuso America/Sao_Paulo */
-export function getCurrentMinutesInSaoPaulo(): number {
-    const parts = new Intl.DateTimeFormat('en-US', {
-        timeZone: 'America/Sao_Paulo',
-        hour: 'numeric',
-        minute: 'numeric',
-        hour12: false,
-    }).formatToParts(new Date());
-    const h = Number(parts.find(p => p.type === 'hour')?.value ?? '0');
-    const min = Number(parts.find(p => p.type === 'minute')?.value ?? '0');
-    return h * 60 + min;
+export function getCurrentMinutesInSaoPaulo(now = new Date()): number {
+    return parseTimeToMinutes(getCurrentTimeUTC(now))!;
 }
 
-function isNowWithinBusinessSlot(todayHours: BusinessHours | undefined): boolean {
-    if (!todayHours || !todayHours.open) return false;
-    const cur = getCurrentMinutesInSaoPaulo();
-    const startM = parseTimeToMinutes(todayHours.start);
-    const endM = parseTimeToMinutes(todayHours.end);
-    if (startM === null || endM === null) return false;
-    if (endM >= startM) {
-        return cur >= startM && cur <= endM;
+function legacyTime(time: string): string {
+    const minutes = parseTimeToMinutes(time);
+    if (minutes === null) return '';
+    return String(Math.floor(minutes / 60)).padStart(2, '0') + ':' + String(minutes % 60).padStart(2, '0');
+}
+
+export function getBusinessSlots(day?: BusinessHours): BusinessSlot[] {
+    if (Array.isArray(day?.slots) && day.slots.length) return day.slots;
+    if (!day?.start || !day.end) return [];
+    return [{ start: legacyTime(day.start), end: legacyTime(day.end) }];
+}
+
+export function toSlotSchedule(hours: BusinessHoursConfig): BusinessHoursConfig {
+    return Object.fromEntries(Object.entries(hours).map(([day, config]) => [
+        day, { open: config.open, slots: getBusinessSlots(config).map(({ start, end }) => ({ start, end })) },
+    ]));
+}
+
+export function formatBusinessHours(day?: BusinessHours): string {
+    if (!day?.open) return 'Fechado';
+    return getBusinessSlots(day).filter(slot => slot.start && slot.end)
+        .map(slot => `${slot.start} – ${slot.end}`).join(' · ') || 'Fechado';
+}
+
+/** Validação compartilhada pelo formulário e pela rota. A ordem é a de início dos turnos. */
+export function validateBusinessHours(hours: unknown): string | null {
+    if (!hours || typeof hours !== 'object' || Array.isArray(hours) || !Object.keys(hours).length) {
+        return 'Informe os horários de funcionamento.';
     }
-    /* Virada do dia (ex.: 22:00–02:00) */
-    return cur >= startM || cur <= endM;
-}
-
-/**
- * Verifica se o estabelecimento está aberto baseado nas configurações de horário
- * @param businessHours Configurações de horário do estabelecimento
- * @returns boolean indicando se está aberto
- */
-export function isRestaurantOpen(businessHours: BusinessHoursConfig | null | undefined): boolean {
-    if (!businessHours) return false;
-    const currentDay = getCurrentDayOfWeek();
-    const todayHours = businessHours[currentDay as keyof BusinessHoursConfig];
-    return isNowWithinBusinessSlot(todayHours);
-}
-
-/**
- * Obtém informações detalhadas sobre o status do estabelecimento
- * @param businessHours Configurações de horário do estabelecimento
- * @returns objeto com informações detalhadas
- */
-export function getRestaurantStatus(businessHours: BusinessHoursConfig | null | undefined) {
-    const currentTime = getCurrentTimeUTC();
-    const currentDay = getCurrentDayOfWeek();
-    const now = new Date();
-
-    const todayHours = businessHours?.[currentDay as keyof BusinessHoursConfig];
-
-    let isOpen = false;
-    let reason = 'Sem horários';
-
-    if (!businessHours) {
-        reason = 'Sem horários';
-    } else if (!todayHours) {
-        reason = 'Dia não configurado';
-    } else if (!todayHours.open) {
-        reason = 'Dia marcado como fechado';
-    } else {
-        const cur = getCurrentMinutesInSaoPaulo();
-        const startM = parseTimeToMinutes(todayHours.start);
-        const endM = parseTimeToMinutes(todayHours.end);
-        if (startM === null || endM === null) {
-            reason = 'Horário inválido';
-        } else if (endM >= startM) {
-            if (cur < startM) reason = 'Ainda não abriu';
-            else if (cur > endM) reason = 'Já fechou';
-            else {
-                isOpen = true;
-                reason = 'Aberto';
+    for (const [key, day] of Object.entries(hours)) {
+        if (!weekdays.includes(key as Weekday) || !day || typeof day.open !== 'boolean') {
+            return 'Dia ou situação de funcionamento inválida.';
+        }
+        const name = dayNames[key as Weekday];
+        // Aceita clientes antigos, mas campos presentes em slots nunca são ignorados.
+        const slots = day.slots === undefined ? [day] : day.slots;
+        if (!Array.isArray(slots) || !slots.length || slots.length > maxSlots) {
+            return `${name}: informe de 1 a ${maxSlots} turnos.`;
+        }
+        for (let i = 0; i < slots.length; i++) {
+            const slot = slots[i];
+            if (typeof slot?.start !== 'string' || typeof slot?.end !== 'string'
+                || !validTime.test(slot.start) || !validTime.test(slot.end)) {
+                return `${name}, turno ${i + 1}: informe abertura e fechamento no formato HH:MM.`;
             }
-        } else {
-            isOpen = cur >= startM || cur <= endM;
-            reason = isOpen ? 'Aberto' : 'Fechado';
+            if (slot.start === slot.end) {
+                return `${name}, turno ${i + 1}: abertura e fechamento não podem ser iguais.`;
+            }
+            if (slot.end < slot.start && i !== slots.length - 1) {
+                return `${name}: somente o último turno pode terminar no dia seguinte.`;
+            }
+            if (i && slot.start < slots[i - 1].end) {
+                return `${name}: coloque os turnos em ordem, sem sobreposição.`;
+            }
         }
     }
 
+    const schedule = hours as BusinessHoursConfig;
+    for (const [index, key] of weekdays.entries()) {
+        const tomorrow = weekdays[(index + 1) % 7];
+        if (!schedule[key]?.open || !schedule[tomorrow]?.open) continue;
+        const last = getBusinessSlots(schedule[key]).at(-1);
+        const first = getBusinessSlots(schedule[tomorrow])[0];
+        if (last && first && last.end < last.start && first.start < last.end) {
+            return `O último turno de ${dayNames[key].toLowerCase()} se sobrepõe ao de ${dayNames[tomorrow].toLowerCase()}.`;
+        }
+    }
+    return null;
+}
+
+const minutesPerDay = 24 * 60;
+
+function intervals(day?: BusinessHours) {
+    if (!day?.open) return [];
+    return getBusinessSlots(day).flatMap(slot => {
+        const start = parseTimeToMinutes(slot.start);
+        const end = parseTimeToMinutes(slot.end);
+        if (start === null || end === null || start === end) return [];
+        return [{ start, end: end < start ? end + minutesPerDay : end, label: slot.start }];
+    });
+}
+
+// A madrugada pertence ao dia em que o turno começou. O fechamento encerra o turno.
+function isNowWithinBusinessSlot(day: BusinessHours | undefined, minutes: number): boolean {
+    return intervals(day).some(slot => minutes >= slot.start && minutes < slot.end);
+}
+
+function currentSchedule(hours: Schedule, now: Date) {
+    const currentDay = getCurrentDayOfWeek(now);
+    const yesterday = weekdays[(weekdays.indexOf(currentDay) + 6) % 7];
+    const minutes = getCurrentMinutesInSaoPaulo(now);
+    const todayHours = hours?.[currentDay];
+    const yesterdayHours = hours?.[yesterday];
+    const isOpen = isNowWithinBusinessSlot(todayHours, minutes)
+        || isNowWithinBusinessSlot(yesterdayHours, minutes + minutesPerDay);
+    return { currentDay, todayHours, yesterdayHours, minutes, isOpen };
+}
+
+export function isRestaurantOpen(hours: Schedule, now = new Date()): boolean {
+    return currentSchedule(hours, now).isOpen;
+}
+
+function findNextOpening(hours: Schedule, today: Weekday, minutes: number) {
+    if (!hours) return null;
+    // Inclui o mesmo dia na próxima semana quando só há um dia aberto.
+    for (let offset = 0; offset <= 7; offset++) {
+        const day = weekdays[(weekdays.indexOf(today) + offset) % 7];
+        const next = intervals(hours[day]).find(slot => offset > 0 || slot.start > minutes);
+        if (!next) continue;
+        const when = offset === 0 ? 'hoje' : offset === 1 ? 'amanhã' : dayNames[day].toLowerCase();
+        return { when, time: next.label };
+    }
+    return null;
+}
+
+export function getRestaurantStatus(hours: Schedule, now = new Date()) {
+    const { currentDay, todayHours, yesterdayHours, minutes, isOpen } = currentSchedule(hours, now);
+    const next = isOpen ? null : findNextOpening(hours, currentDay, minutes);
+    const nextOpening = next ? `${next.when} às ${next.time}` : null;
+    const today = intervals(todayHours);
+    const hasClosed = today.some(slot => slot.end <= minutes)
+        || intervals(yesterdayHours)
+            .some(slot => slot.end >= minutesPerDay && slot.end <= minutesPerDay + minutes);
+
+    let reason = 'Aberto';
+    if (!isOpen) {
+        if (!hours) reason = 'Sem horários';
+        else if (!todayHours) reason = 'Dia não configurado';
+        else if (!todayHours.open) reason = 'Dia marcado como fechado';
+        else if (!today.length) reason = 'Horário inválido';
+        else if (next?.when !== 'hoje') reason = 'Já fechou';
+        else reason = hasClosed ? 'Intervalo entre turnos' : 'Ainda não abriu';
+    }
+
+    const openingLabel = next?.when === 'hoje'
+        ? `${hasClosed ? 'Volta' : 'Abre'} às ${next.time}`
+        : nextOpening ? `Abre ${nextOpening}` : null;
+
     return {
-        currentTime,
-        currentDay,
-        localTime: now.toLocaleString('pt-BR', { timeZone: 'America/Sao_Paulo' }),
-        utcTime: now.toISOString(),
-        todayHours,
-        isOpen,
-        reason,
+        currentTime: getCurrentTimeUTC(now), currentDay,
+        localTime: now.toLocaleString('pt-BR', { timeZone }), utcTime: now.toISOString(),
+        todayHours, isOpen, reason, nextOpening, openingLabel,
     };
 }

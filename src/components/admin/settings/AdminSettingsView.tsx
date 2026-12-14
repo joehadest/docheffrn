@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   LuCircleCheck,
   LuCircleX,
@@ -10,12 +10,22 @@ import {
   LuTrendingUp,
 } from 'react-icons/lu';
 import { useAdminData } from '@/contexts/AdminDataContext';
+import { useRestaurantStatus } from '@/hooks/useRestaurantStatus';
 import { buildAdminAnalytics } from '@/utils/adminAnalytics';
 import { formatCurrency } from '@/utils/formatCurrency';
-import { getRestaurantStatus, type BusinessHoursConfig } from '@/utils/timeUtils';
+import {
+  getBusinessSlots,
+  validateBusinessHours,
+  weekdays,
+  type BusinessHoursConfig,
+  type BusinessSlot,
+  type Weekday,
+  type WeeklySchedule,
+} from '@/utils/timeUtils';
 import { isThemeMode, type ThemeMode } from '@/lib/seasonalTheme';
 import {
   AdminButton,
+  Badge,
   PageHeader,
   SkeletonCardGrid,
   SkeletonKpiGrid,
@@ -28,34 +38,34 @@ import { PaymentContactCard } from './PaymentContactCard';
 import { SecurityPasswordCard } from './SecurityPasswordCard';
 import { AppearanceCard } from './AppearanceCard';
 
-const DEFAULT_HOURS: BusinessHoursConfig = {
-  monday: { open: false, start: '18:00', end: '22:00' },
-  tuesday: { open: false, start: '18:00', end: '22:00' },
-  wednesday: { open: false, start: '18:00', end: '22:00' },
-  thursday: { open: false, start: '18:00', end: '22:00' },
-  friday: { open: false, start: '18:00', end: '22:00' },
-  saturday: { open: false, start: '18:00', end: '22:00' },
-  sunday: { open: false, start: '18:00', end: '22:00' },
-};
+function editorHours(hours?: BusinessHoursConfig): WeeklySchedule {
+  const schedule = {} as WeeklySchedule;
+  for (const key of weekdays) {
+    const day = hours?.[key];
+    const slots = getBusinessSlots(day);
+    // Preserva valores iniciais para dias fechados sem horário cadastrado.
+    const initial = day?.open ? { start: '', end: '' } : { start: '18:00', end: '22:00' };
+    schedule[key] = { open: day?.open ?? false, slots: slots.length ? slots : [initial] };
+  }
+  return schedule;
+}
 
 export function AdminSettingsView() {
   const { orders, refreshStoreStatus } = useAdminData();
   const [seasonalTheme, setSeasonalTheme] = useState<ThemeMode>('off');
-  const [isOpen, setIsOpen] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   const [saveMessage, setSaveMessage] = useState<{ text: string; ok: boolean } | null>(null);
   const [deliveryFees, setDeliveryFees] = useState<DeliveryFeeItem[]>([]);
-  const [businessHours, setBusinessHours] = useState<BusinessHoursConfig>(DEFAULT_HOURS);
+  const [businessHours, setBusinessHours] = useState<WeeklySchedule>(() => editorHours());
+  const [copiedFrom, setCopiedFrom] = useState<Weekday | null>(null);
   const [pixKey, setPixKey] = useState('');
   const [pixKeyEnabled, setPixKeyEnabled] = useState(true);
   const [whatsappNumber, setWhatsAppNumber] = useState('');
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState(false);
 
-  const checkOpenStatus = useCallback(
-    () => getRestaurantStatus(businessHours).isOpen,
-    [businessHours]
-  );
+  const { isOpen, openingLabel } = useRestaurantStatus(businessHours);
+  const hoursError = validateBusinessHours(businessHours);
 
   const todayStats = useMemo(() => {
     const report = buildAdminAnalytics(orders, { type: 'preset', preset: 'today' });
@@ -80,7 +90,7 @@ export function AdminSettingsView() {
         if (isThemeMode(settingsData.data.seasonalTheme)) {
           setSeasonalTheme(settingsData.data.seasonalTheme);
         }
-        setBusinessHours(settingsData.data.businessHours || DEFAULT_HOURS);
+        setBusinessHours(editorHours(settingsData.data.businessHours));
         setDeliveryFees(settingsData.data.deliveryFees || []);
         setPixKey(settingsData.data.pixKey || '');
         setPixKeyEnabled(settingsData.data.pixKeyEnabled !== false);
@@ -103,18 +113,35 @@ export function AdminSettingsView() {
     };
   }, []);
 
-  useEffect(() => {
-    setIsOpen(checkOpenStatus());
-    const interval = window.setInterval(() => setIsOpen(checkOpenStatus()), 60_000);
-    return () => window.clearInterval(interval);
-  }, [businessHours, checkOpenStatus]);
+  const updateDay = (day: Weekday, changes: Partial<WeeklySchedule[Weekday]>) => {
+    setCopiedFrom(null);
+    setSaveMessage(null);
+    setBusinessHours((prev) => ({ ...prev, [day]: { ...prev[day], ...changes } }));
+  };
 
-  const handleBusinessHoursChange = (
-    day: keyof BusinessHoursConfig,
-    field: 'open' | 'start' | 'end',
-    value: string | boolean
-  ) => {
-    setBusinessHours((prev) => ({ ...prev, [day]: { ...prev[day], [field]: value } }));
+  const updateSlot = (day: Weekday, index: number, changes: Partial<BusinessSlot>) => {
+    setCopiedFrom(null);
+    setSaveMessage(null);
+    setBusinessHours((prev) => ({
+      ...prev,
+      [day]: {
+        ...prev[day],
+        slots: prev[day].slots.map((slot, i) => (i === index ? { ...slot, ...changes } : slot)),
+      },
+    }));
+  };
+
+  const copyHours = (day: Weekday) => {
+    // Copia apenas as faixas. Os dias de folga continuam fechados.
+    setBusinessHours((prev) => {
+      const next = { ...prev };
+      for (const key of weekdays) {
+        next[key] = { ...prev[key], slots: prev[day].slots.map((slot) => ({ ...slot })) };
+      }
+      return next;
+    });
+    setSaveMessage(null);
+    setCopiedFrom(day);
   };
 
   const handleAddFee = (neighborhood: string, fee: number) => {
@@ -126,6 +153,10 @@ export function AdminSettingsView() {
   };
 
   const handleSave = async () => {
+    if (hoursError) {
+      setSaveMessage({ text: hoursError, ok: false });
+      return;
+    }
     setIsSaving(true);
     setSaveMessage(null);
     try {
@@ -143,6 +174,9 @@ export function AdminSettingsView() {
       const result = await res.json();
       const ok = res.ok && result.success === true;
       if (ok && result.data) {
+        if (result.data.businessHours) {
+          setBusinessHours(editorHours(result.data.businessHours));
+        }
         setPixKey(result.data.pixKey ?? '');
         setPixKeyEnabled(result.data.pixKeyEnabled !== false);
         setWhatsAppNumber(result.data.whatsappNumber ?? '');
@@ -165,9 +199,16 @@ export function AdminSettingsView() {
       <PageHeader
         eyebrow="Sistema"
         title="Configurações"
-        description="Defina horários de atendimento, taxas de entrega por bairro, dados de pagamento e senha de acesso."
+        description="Defina turnos de atendimento (almoço e jantar), taxas de entrega por bairro, dados de pagamento e senha de acesso."
       >
-        <StoreStatusBadge isOpen={isOpen} />
+        <div className="flex flex-wrap items-center gap-2">
+          <StoreStatusBadge isOpen={isOpen} />
+          {!isOpen && openingLabel && (
+            <Badge tone="neutral" className="text-xs">
+              {openingLabel}
+            </Badge>
+          )}
+        </div>
       </PageHeader>
 
       {loading ? (
@@ -207,7 +248,11 @@ export function AdminSettingsView() {
           <div className="grid grid-cols-1 xl:grid-cols-2 gap-5 items-start">
             <BusinessHoursCard
               businessHours={businessHours}
-              onChange={handleBusinessHoursChange}
+              copiedFrom={copiedFrom}
+              hoursError={hoursError}
+              onUpdateDay={updateDay}
+              onUpdateSlot={updateSlot}
+              onCopyHours={copyHours}
             />
 
             <div className="space-y-5">
@@ -246,9 +291,13 @@ export function AdminSettingsView() {
                   )}
                   <span>{saveMessage.text}</span>
                 </p>
+              ) : hoursError ? (
+                <p role="alert" className="text-xs font-medium text-amber-300">
+                  {hoursError}
+                </p>
               ) : (
                 <p className="text-xs text-zinc-400">
-                  Alterações de horários, taxas, WhatsApp e PIX entram em vigor ao salvar.
+                  Alterações de turnos, taxas, WhatsApp e PIX entram em vigor ao salvar.
                 </p>
               )}
             </div>

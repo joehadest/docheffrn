@@ -2,7 +2,7 @@
 import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { CartItem } from '../types/cart';
-import { isRestaurantOpen as checkRestaurantOpen } from '../utils/timeUtils';
+import { useRestaurantStatus } from '@/hooks/useRestaurantStatus';
 import type { BusinessHoursConfig } from '../utils/timeUtils';
 import { formatCurrency } from '../utils/formatCurrency';
 
@@ -166,9 +166,14 @@ export default function Cart({ items, onUpdateQuantity, onRemoveItem, onClose, o
     const [error, setError] = useState<string | null>(null);
     const [deliveryFees, setDeliveryFees] = useState<{ neighborhood: string; fee: number }[]>([]);
     const [tipoEntrega, setTipoEntrega] = useState<'entrega' | 'retirada'>('entrega');
-    const [isRestaurantOpen, setIsRestaurantOpen] = useState(true);
+    const [businessHours, setBusinessHours] = useState<BusinessHoursConfig | null>(null);
+    const [settingsLoaded, setSettingsLoaded] = useState(false);
     const [pixAvailable, setPixAvailable] = useState(false);
     const [isDesktop, setIsDesktop] = useState(false);
+
+    const status = useRestaurantStatus(businessHours);
+    const isRestaurantOpen = settingsLoaded ? status.isOpen : true;
+    const openingLabel = status.openingLabel;
 
     const calculateUnitPrice = (item: CartItem) => item.price;
     const calculateItemPrice = (item: CartItem) => item.price * item.quantity;
@@ -181,11 +186,13 @@ export default function Cart({ items, onUpdateQuantity, onRemoveItem, onClose, o
                 if (data.success && data.data) {
                     setDeliveryFees(data.data.deliveryFees || []);
                     setPixAvailable(data.data.pixKeyEnabled === false || Boolean(data.data.pixKey?.trim()));
-                    setIsRestaurantOpen(checkRestaurantOpen(data.data.businessHours as BusinessHoursConfig));
+                    setBusinessHours((data.data.businessHours as BusinessHoursConfig) ?? null);
                 }
             } catch (err) {
                 console.error('Erro ao carregar taxas de entrega:', err);
-                setIsRestaurantOpen(checkRestaurantOpen(null));
+                setBusinessHours(null);
+            } finally {
+                setSettingsLoaded(true);
             }
         }
         fetchDeliveryFees();
@@ -726,7 +733,7 @@ export default function Cart({ items, onUpdateQuantity, onRemoveItem, onClose, o
 
                                     {!isRestaurantOpen && (
                                         <div className="rounded-xl border border-ember-700/40 bg-ember-950/40 px-3 py-2.5 text-xs text-ember-200">
-                                            <strong>Estabelecimento fechado.</strong> Pedidos não são aceitos no momento.
+                                            <strong>{openingLabel ? `${openingLabel}.` : 'Estabelecimento fechado.'}</strong> Pedidos não são aceitos no momento.
                                         </div>
                                     )}
                                 </motion.form>

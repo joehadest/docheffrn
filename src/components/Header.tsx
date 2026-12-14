@@ -3,7 +3,7 @@ import React, { useState, useEffect, useCallback } from 'react';
 import { motion } from 'framer-motion';
 import Image from 'next/image';
 import { usePathname, useRouter } from 'next/navigation';
-import { isRestaurantOpen } from '../utils/timeUtils';
+import { useRestaurantStatus } from '@/hooks/useRestaurantStatus';
 import type { BusinessHoursConfig } from '../utils/timeUtils';
 import RestaurantInfo from './RestaurantInfo';
 import { useSeason } from './Season';
@@ -11,7 +11,6 @@ import { DEFAULT_WHATSAPP_NUMBER } from '@/utils/whatsapp';
 import { FaRegCompass, FaArrowUpRightFromSquare } from 'react-icons/fa6';
 
 export default function Header() {
-    const [isOpen, setIsOpen] = useState(false);
     const [whatsappNumber, setWhatsAppNumber] = useState(DEFAULT_WHATSAPP_NUMBER);
     const [showInfo, setShowInfo] = useState(false);
     const [businessHours, setBusinessHours] = useState<BusinessHoursConfig | null>(null);
@@ -25,15 +24,14 @@ export default function Header() {
 
     const closeInfo = useCallback(() => setShowInfo(false), []);
 
-    const checkOpenStatus = useCallback(() => {
-        return isRestaurantOpen(businessHours as BusinessHoursConfig);
-    }, [businessHours]);
+    const { isOpen, openingLabel, currentDay } = useRestaurantStatus(businessHours);
+    const statusLabel = loading ? '…' : isOpen ? 'Aberto' : openingLabel ?? 'Fechado';
 
     useEffect(() => {
         async function fetchSettings() {
             setLoading(true);
             try {
-                const res = await fetch('/api/settings');
+                const res = await fetch('/api/settings', { cache: 'no-store' });
                 const data = await res.json();
                 if (data.success && data.data) {
                     if (data.data.businessHours) setBusinessHours(data.data.businessHours);
@@ -47,12 +45,6 @@ export default function Header() {
         }
         fetchSettings();
     }, []);
-
-    useEffect(() => {
-        setIsOpen(checkOpenStatus());
-        const interval = setInterval(() => setIsOpen(checkOpenStatus()), 60000);
-        return () => clearInterval(interval);
-    }, [businessHours, checkOpenStatus]);
 
     // Expõe abertura do modal de info para o hero via evento custom
     useEffect(() => {
@@ -93,15 +85,24 @@ export default function Header() {
                             priority
                         />
                     </span>
-                    <span className="flex items-center gap-2">
-                        <span className="font-display text-base font-bold tracking-tight text-ink sm:text-lg">
-                            Do&apos;Cheff
-                        </span>
-                        {isNatal && (
-                            <span className="christmas-brand-pill" aria-hidden="true">
-                                Natal
+                    <span className="text-left">
+                        <span className="flex items-center gap-2">
+                            <span className="font-display text-base font-bold tracking-tight text-ink sm:text-lg">
+                                Do&apos;Cheff
                             </span>
-                        )}
+                            {isNatal && (
+                                <span className="christmas-brand-pill" aria-hidden="true">
+                                    Natal
+                                </span>
+                            )}
+                        </span>
+                        <span
+                            className={`block text-[11px] font-semibold leading-tight sm:hidden ${
+                                isOpen ? 'text-[var(--sf-open)]' : 'text-ink-muted'
+                            }`}
+                        >
+                            {statusLabel}
+                        </span>
                     </span>
                 </motion.button>
 
@@ -167,7 +168,8 @@ export default function Header() {
                         <FaArrowUpRightFromSquare className="storefront-info-trigger-arrow" aria-hidden="true" />
                     </button>
                     <div
-                        className={`inline-flex items-center gap-2 rounded-full border px-2.5 py-1.5 text-xs font-semibold sm:px-3 ${
+                        role="status"
+                        className={`max-sm:hidden inline-flex items-center gap-2 rounded-full border px-3 py-1.5 text-xs font-semibold ${
                             isOpen
                                 ? 'border-emerald-500/25 bg-emerald-950/40 text-emerald-300'
                                 : 'border-white/10 bg-white/[0.04] text-ink-muted'
@@ -181,12 +183,21 @@ export default function Header() {
                                 className={`relative inline-flex h-2 w-2 rounded-full ${isOpen ? 'bg-emerald-400' : 'bg-ink-faint'}`}
                             />
                         </span>
-                        <span className="hidden sm:inline">{loading ? '…' : isOpen ? 'Aberto' : 'Fechado'}</span>
+                        <span>{statusLabel}</span>
                     </div>
                 </motion.div>
             </div>
 
-            <RestaurantInfo open={showInfo} onClose={closeInfo} hours={businessHours} whatsappNumber={whatsappNumber} isOpen={isOpen} loading={loading} />
+            <RestaurantInfo
+                open={showInfo}
+                onClose={closeInfo}
+                hours={businessHours}
+                today={currentDay}
+                openingLabel={openingLabel}
+                whatsappNumber={whatsappNumber}
+                isOpen={isOpen}
+                loading={loading}
+            />
         </header>
     );
 }

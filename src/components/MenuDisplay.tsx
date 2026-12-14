@@ -12,7 +12,7 @@ import Image from 'next/image';
 import { FaWhatsapp, FaStar, FaDotCircle, FaPlus, FaSearch, FaUtensils } from 'react-icons/fa';
 import { useCart } from '@/contexts/CartContext';
 import PastaModal from './PastaModal';
-import { isRestaurantOpen as checkRestaurantOpen } from '../utils/timeUtils';
+import { useRestaurantStatus } from '@/hooks/useRestaurantStatus';
 import type { BusinessHoursConfig } from '../utils/timeUtils';
 import { DEFAULT_WHATSAPP_NUMBER, normalizeWhatsAppNumber } from '@/utils/whatsapp';
 import { formatCurrency } from '@/utils/formatCurrency';
@@ -162,7 +162,8 @@ export default function MenuDisplay({ showHero = false }: { showHero?: boolean }
     const [error, setError] = useState<string | null>(null);
     const [categories, setCategories] = useState<Category[]>([]);
     const [deliveryFees, setDeliveryFees] = useState<{ neighborhood: string; fee: number }[]>([]);
-    const [isRestaurantOpen, setIsRestaurantOpen] = useState(true);
+    const [businessHours, setBusinessHours] = useState<BusinessHoursConfig | null>(null);
+    const { isOpen: isRestaurantOpen, openingLabel } = useRestaurantStatus(businessHours);
     const [selectedPasta, setSelectedPasta] = useState<MenuItem | null>(null);
     const [lastWhatsAppUrl, setLastWhatsAppUrl] = useState<string | null>(null);
     const [lastWhatsAppMessage, setLastWhatsAppMessage] = useState<string | null>(null);
@@ -253,7 +254,7 @@ export default function MenuDisplay({ showHero = false }: { showHero?: boolean }
                 if (settingsData.success && settingsData.data) {
                     setDeliveryFees(settingsData.data.deliveryFees || []);
                     setAllowHalfAndHalf(settingsData.data.allowHalfAndHalf === true);
-                    setIsRestaurantOpen(checkRestaurantOpen(settingsData.data.businessHours as BusinessHoursConfig));
+                    setBusinessHours(settingsData.data.businessHours ?? null);
                 }
 
             } catch (error) {
@@ -611,6 +612,7 @@ export default function MenuDisplay({ showHero = false }: { showHero?: boolean }
             {showHero && (
                 <MenuHero
                     isOpen={isRestaurantOpen}
+                    openingLabel={openingLabel}
                     loading={false}
                     onExplore={() => handleCategoryClick(featuredItems.length ? 'destaques' : categories.find(category => visibleItems.some(item => item.category === category.value))?.value || 'destaques')}
                     onInfo={() => window.dispatchEvent(new Event('docheff-open-info'))}
@@ -706,7 +708,9 @@ export default function MenuDisplay({ showHero = false }: { showHero?: boolean }
                 </div>
                 {!isRestaurantOpen && (
                     <div className="storefront-closed-notice mb-8 rounded-2xl px-4 py-3.5 text-sm">
-                        <span className="font-semibold">Estabelecimento fechado.</span>{' '}
+                        <span className="font-semibold">
+                            {openingLabel ? `${openingLabel}.` : 'Estabelecimento fechado.'}
+                        </span>{' '}
                         <span>Você pode explorar o cardápio e escolher seus favoritos para quando abrirmos.</span>
                     </div>
                 )}

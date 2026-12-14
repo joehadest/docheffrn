@@ -4,7 +4,7 @@ import { themeCacheTag } from '@/lib/seasonalThemeServer';
 import { NextResponse } from 'next/server';
 import mongoose from 'mongoose';
 import dns from 'dns';
-import { isRestaurantOpen } from '../../../utils/timeUtils';
+import { getRestaurantStatus, toSlotSchedule, validateBusinessHours } from '../../../utils/timeUtils';
 import type { BusinessHoursConfig } from '../../../utils/timeUtils';
 import { requireAdmin } from '@/lib/adminSession';
 import { normalizeWhatsAppNumber } from '@/utils/whatsapp';
@@ -41,12 +41,12 @@ export async function GET() {
     try {
         await connectDB();
         const settings = await Settings.findOne() || await Settings.create({});
-        const isOpen = isRestaurantOpen(settings.businessHours as BusinessHoursConfig);
+        const { isOpen, nextOpening } = getRestaurantStatus(settings.businessHours as BusinessHoursConfig);
 
         // Não expõe adminPassword na resposta
         const doc = settings.toObject();
         const { adminPassword: _pw, ...safeData } = doc;
-        return NextResponse.json({ success: true, data: { ...safeData, isOpen } }, { headers: { 'Cache-Control': 'no-store' } });
+        return NextResponse.json({ success: true, data: { ...safeData, isOpen, nextOpening } }, { headers: { 'Cache-Control': 'no-store' } });
     } catch (error) {
         console.error('Erro ao buscar configurações:', error);
         return NextResponse.json({ success: false, message: 'Erro ao buscar configurações' }, { status: 500 });
@@ -59,7 +59,7 @@ async function saveSettings(request: Request) {
     try {
         await connectDB();
         const body = await request.json();
-        const { seasonalTheme, deliveryFees, businessHours, allowHalfAndHalf, pixKey, pixKeyEnabled, whatsappNumber } = body;
+        const { seasonalTheme, deliveryFees, allowHalfAndHalf, pixKey, pixKeyEnabled, whatsappNumber } = body;
         if (seasonalTheme !== undefined && !isThemeMode(seasonalTheme)) {
             return NextResponse.json({ success: false, message: themeLabels.invalid }, { status: 400 });
         }
@@ -78,7 +78,12 @@ async function saveSettings(request: Request) {
         if (pixKey !== undefined && (typeof pixKey !== 'string' || pixKey.trim().length > 200)) return NextResponse.json({ success: false, message: 'Chave PIX inválida.' }, { status: 400 });
         if (pixKeyEnabled !== undefined && typeof pixKeyEnabled !== 'boolean') return NextResponse.json({ success: false, message: 'Configuração de PIX inválida.' }, { status: 400 });
         if (allowHalfAndHalf !== undefined && typeof allowHalfAndHalf !== 'boolean') return NextResponse.json({ success: false, message: 'Configuração inválida.' }, { status: 400 });
-        if (businessHours !== undefined && (!businessHours || typeof businessHours !== 'object' || Object.values(businessHours).some(day => !day || typeof day !== 'object' || typeof (day as { open?: unknown }).open !== 'boolean' || !/^([01]\d|2[0-3]):[0-5]\d$/.test(String((day as { start?: unknown }).start)) || !/^([01]\d|2[0-3]):[0-5]\d$/.test(String((day as { end?: unknown }).end))))) return NextResponse.json({ success: false, message: 'Horários inválidos.' }, { status: 400 });
+        let businessHours: BusinessHoursConfig | undefined;
+        if (body.businessHours !== undefined) {
+            const error = validateBusinessHours(body.businessHours);
+            if (error) return NextResponse.json({ success: false, message: error }, { status: 400 });
+            businessHours = toSlotSchedule(body.businessHours);
+        }
 
         let settings = await Settings.findOne();
         if (!settings) {
