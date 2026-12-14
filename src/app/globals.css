@@ -188,16 +188,14 @@ body > * {
   }
 }
 
-/* Bloqueio de rolagem quando modal aberto */
-body.modal-open {
+/* O bloqueio acompanha o modal até o fim da animação de saída. */
+body:has(.storefront .menu-modal-backdrop) {
   overflow: hidden;
   touch-action: none;
 }
 
-/* Checkout WhatsApp / modal de item / carrinho: header some para liberar espaço */
-body.whatsapp-checkout-open header,
-body.item-modal-open header {
-  display: none !important;
+.storefront:has(.menu-modal-backdrop) .public-site-header {
+  visibility: hidden;
 }
 
 /* ==== Form / Botões (CSS puro) ==== */

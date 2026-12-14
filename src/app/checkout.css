@@ -12,6 +12,10 @@
   background: #201613d6;
   backdrop-filter: none;
 }
+.storefront .checkout-overlay,
+.storefront .whatsapp-checkout-overlay {
+  padding-top: env(safe-area-inset-top, 0px);
+}
 .storefront .product-modal-panel,
 .storefront .checkout-panel,
 .storefront .whatsapp-checkout-panel {

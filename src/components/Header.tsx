@@ -1,6 +1,6 @@
 'use client';
 import React, { useState, useEffect, useCallback } from 'react';
-import { motion } from 'framer-motion';
+import { AnimatePresence, motion } from 'framer-motion';
 import Image from 'next/image';
 import { usePathname, useRouter } from 'next/navigation';
 import { useRestaurantStatus } from '@/hooks/useRestaurantStatus';
@@ -111,27 +111,37 @@ export default function Header() {
                     animate={{ opacity: 1, y: 0 }}
                     className="flex items-center gap-1.5 sm:gap-2"
                 >
-                    <div className="relative mr-1 hidden rounded-full border border-white/10 bg-white/[0.03] p-0.5 sm:inline-flex">
+                    <div className="relative mr-1 hidden grid-cols-2 rounded-full border border-white/10 bg-white/[0.03] p-0.5 sm:grid">
+                        {isHome && (
+                            <span
+                                aria-hidden="true"
+                                className={`pointer-events-none absolute inset-y-0.5 left-0.5 w-[calc(50%-0.125rem)] rounded-full bg-ember-600 motion-safe:transition-transform motion-safe:duration-250 motion-safe:ease-out ${
+                                    activeTab === 'orders' ? 'translate-x-full' : ''
+                                }`}
+                            />
+                        )}
                         <button
                             type="button"
+                            aria-current={isHome && activeTab === 'menu' ? 'page' : undefined}
                             onClick={() => {
                                 if (isHome) window.dispatchEvent(new Event('docheff-tab-menu'));
                                 else router.push('/');
                             }}
-                            className={`rounded-full px-3 py-1.5 text-xs font-semibold transition ${
-                                isHome && activeTab === 'menu' ? 'bg-ember-600 text-white' : 'text-ink-muted hover:text-ink'
+                            className={`relative rounded-full px-3 py-1.5 text-xs font-semibold transition-colors ${
+                                isHome && activeTab === 'menu' ? 'text-white' : 'text-ink-muted hover:text-ink'
                             }`}
                         >
                             Cardápio
                         </button>
                         <button
                             type="button"
+                            aria-current={isHome && activeTab === 'orders' ? 'page' : undefined}
                             onClick={() => {
                                 if (isHome) window.dispatchEvent(new Event('docheff-tab-orders'));
                                 else router.push('/?tab=orders');
                             }}
-                            className={`relative rounded-full px-3 py-1.5 text-xs font-semibold transition ${
-                                isHome && activeTab === 'orders' ? 'bg-ember-600 text-white' : 'text-ink-muted hover:text-ink'
+                            className={`relative rounded-full px-3 py-1.5 text-xs font-semibold transition-colors ${
+                                isHome && activeTab === 'orders' ? 'text-white' : 'text-ink-muted hover:text-ink'
                             }`}
                         >
                             Pedidos
@@ -188,16 +198,19 @@ export default function Header() {
                 </motion.div>
             </div>
 
-            <RestaurantInfo
-                open={showInfo}
-                onClose={closeInfo}
-                hours={businessHours}
-                today={currentDay}
-                openingLabel={openingLabel}
-                whatsappNumber={whatsappNumber}
-                isOpen={isOpen}
-                loading={loading}
-            />
+            <AnimatePresence>
+                {showInfo && (
+                    <RestaurantInfo
+                        onClose={closeInfo}
+                        hours={businessHours}
+                        today={currentDay}
+                        openingLabel={openingLabel}
+                        whatsappNumber={whatsappNumber}
+                        isOpen={isOpen}
+                        loading={loading}
+                    />
+                )}
+            </AnimatePresence>
         </header>
     );
 }

@@ -7,6 +7,8 @@ import Cart from './Cart';
 import { useSeason } from './Season';
 import { christmas } from '@/lib/seasonalTheme';
 import MenuHero from './MenuHero';
+import MenuModal from './MenuModal';
+import StorefrontView from './StorefrontView';
 import { MenuItem, Category } from '@/types/menu';
 import Image from 'next/image';
 import { FaWhatsapp, FaStar, FaDotCircle, FaPlus, FaSearch, FaUtensils } from 'react-icons/fa';
@@ -527,31 +529,9 @@ export default function MenuDisplay({ showHero = false }: { showHero?: boolean }
         }
     };
 
-    useEffect(() => {
-        const anyOpen = !!selectedItem || isCartOpen || !!selectedPasta || showWhatsAppModal;
-        if (anyOpen) document.body.classList.add('modal-open');
-        else document.body.classList.remove('modal-open');
-
-        const hideChrome = !!selectedItem || !!selectedPasta || isCartOpen;
-        if (hideChrome) document.body.classList.add('item-modal-open');
-        else document.body.classList.remove('item-modal-open');
-
-        return () => {
-            document.body.classList.remove('modal-open');
-            document.body.classList.remove('item-modal-open');
-        };
-    }, [selectedItem, isCartOpen, selectedPasta, showWhatsAppModal]);
-
-    useEffect(() => {
-        if (showWhatsAppModal) {
-            document.body.classList.add('whatsapp-checkout-open');
-        } else {
-            document.body.classList.remove('whatsapp-checkout-open');
-        }
-        return () => {
-            document.body.classList.remove('whatsapp-checkout-open');
-        };
-    }, [showWhatsAppModal]);
+    const closeWhatsAppModal = () => {
+        if (!isSubmitting) setShowWhatsAppModal(false);
+    };
 
     const allPizzas = menuItems.filter(item => item.category === 'pizzas');
 
@@ -608,7 +588,7 @@ export default function MenuDisplay({ showHero = false }: { showHero?: boolean }
     };
 
     return (
-        <div className="pb-28">
+        <StorefrontView className="pb-28">
             {showHero && (
                 <MenuHero
                     isOpen={isRestaurantOpen}
@@ -807,225 +787,234 @@ export default function MenuDisplay({ showHero = false }: { showHero?: boolean }
                     )}
                 </footer>
 
-                <AnimatePresence>
-                    {selectedItem && <ItemModal item={selectedItem} onClose={() => setSelectedItem(null)} onAddToCart={(item, quantity, unitPrice, observation, size, border, extras) => handleAddToCart(item, quantity, unitPrice, observation, size, border, extras)} allPizzas={allPizzas} allowHalfAndHalf={allowHalfAndHalf} categories={categories} />}
-                    {selectedPasta && <PastaModal item={selectedPasta} onClose={handlePastaClose} onAddToCart={handlePastaAddToCart} />}
-                    {isCartOpen && <Cart items={cartItems} onUpdateQuantity={updateQuantity} onRemoveItem={removeFromCart} onClose={() => setIsCartOpen(false)} onFinalize={handleFinalizeOrder} />}
-                </AnimatePresence>
-
-                <AnimatePresence>
+                <AnimatePresence mode="wait">
+                    {selectedItem && (
+                        <ItemModal
+                            key="item"
+                            item={selectedItem}
+                            onClose={() => setSelectedItem(null)}
+                            onAddToCart={handleAddToCart}
+                            allPizzas={allPizzas}
+                            allowHalfAndHalf={allowHalfAndHalf}
+                            categories={categories}
+                        />
+                    )}
+                    {selectedPasta && (
+                        <PastaModal
+                            key="pasta"
+                            item={selectedPasta}
+                            onClose={handlePastaClose}
+                            onAddToCart={handlePastaAddToCart}
+                        />
+                    )}
+                    {isCartOpen && (
+                        <Cart
+                            key="cart"
+                            items={cartItems}
+                            onUpdateQuantity={updateQuantity}
+                            onRemoveItem={removeFromCart}
+                            onClose={() => setIsCartOpen(false)}
+                            onFinalize={handleFinalizeOrder}
+                        />
+                    )}
                     {showWhatsAppModal && finalOrderData && (
-                        <motion.div
-                            className="whatsapp-checkout-overlay fixed inset-0 z-[100] flex items-end justify-center bg-black/75 sm:items-center sm:p-4"
-                            style={{ paddingTop: 'env(safe-area-inset-top, 0px)' }}
-                            initial={{ opacity: 0 }}
-                            animate={{ opacity: 1 }}
-                            exit={{ opacity: 0 }}
-                            role="presentation"
-                            onClick={() => !isSubmitting && setShowWhatsAppModal(false)}
+                        <MenuModal
+                            key="whatsapp"
+                            titleId="whatsapp-checkout-title"
+                            backdropClassName="whatsapp-checkout-overlay fixed inset-0 z-[100] flex items-end justify-center bg-black/75 sm:items-center sm:p-4"
+                            panelClassName="whatsapp-checkout-panel relative flex max-h-[100dvh] w-full max-w-lg flex-col overflow-hidden rounded-t-3xl border border-white/10 bg-surface-raised shadow-2xl sm:max-h-[min(92dvh,680px)] sm:rounded-3xl"
+                            onClose={closeWhatsAppModal}
                         >
-                            <motion.div
-                                role="dialog"
-                                aria-modal="true"
-                                aria-labelledby="whatsapp-checkout-title"
-                                className="whatsapp-checkout-panel relative flex max-h-[100dvh] w-full max-w-lg flex-col overflow-hidden rounded-t-3xl border border-white/10 bg-surface-raised shadow-2xl sm:max-h-[min(92dvh,680px)] sm:rounded-3xl"
-                                initial={{ y: '100%', opacity: 0.9 }}
-                                animate={{ y: 0, opacity: 1 }}
-                                exit={{ y: '40%', opacity: 0 }}
-                                transition={{ type: 'spring', damping: 28, stiffness: 320 }}
-                                onClick={(e) => e.stopPropagation()}
-                            >
-                                <div className="mx-auto mt-2.5 h-1 w-10 shrink-0 rounded-full bg-white/20 sm:hidden" aria-hidden />
+                            <div className="mx-auto mt-2.5 h-1 w-10 shrink-0 rounded-full bg-white/20 sm:hidden" aria-hidden />
 
-                                {/* Top bar */}
-                                <div className="flex shrink-0 items-center justify-between gap-3 px-4 pt-2 sm:px-6 sm:pt-5">
-                                    <div className="flex items-center gap-2.5">
-                                        <span className="flex h-9 w-9 items-center justify-center rounded-full bg-[#25D366]/15 text-[#25D366] ring-1 ring-[#25D366]/30">
-                                            <FaWhatsapp className="text-lg" />
-                                        </span>
-                                        <div>
-                                            <p className="text-[10px] font-bold uppercase tracking-widest text-ink-faint">Passo final</p>
-                                            <p className="text-xs text-ink-muted">Confirmação via WhatsApp</p>
+                            {/* Top bar */}
+                            <div className="flex shrink-0 items-center justify-between gap-3 px-4 pt-2 sm:px-6 sm:pt-5">
+                                <div className="flex items-center gap-2.5">
+                                    <span className="flex h-9 w-9 items-center justify-center rounded-full bg-[#25D366]/15 text-[#25D366] ring-1 ring-[#25D366]/30">
+                                        <FaWhatsapp className="text-lg" />
+                                    </span>
+                                    <div>
+                                        <p className="text-[10px] font-bold uppercase tracking-widest text-ink-faint">Passo final</p>
+                                        <p className="text-xs text-ink-muted">Confirmação via WhatsApp</p>
+                                    </div>
+                                </div>
+                                <button
+                                    type="button"
+                                    onClick={closeWhatsAppModal}
+                                    disabled={isSubmitting}
+                                    className="flex h-10 w-10 items-center justify-center rounded-full bg-white/5 text-ink-muted transition hover:bg-white/10 hover:text-ink disabled:opacity-40"
+                                    aria-label="Fechar"
+                                >
+                                    <svg className="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+                                    </svg>
+                                </button>
+                            </div>
+
+                            <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-4 sm:px-6 sm:py-5">
+                                {/* Hero copy */}
+                                <div className="mb-5 text-center sm:mb-6">
+                                    <motion.div
+                                        initial={{ scale: 0.85, opacity: 0 }}
+                                        animate={{ scale: 1, opacity: 1 }}
+                                        transition={{ type: 'spring', stiffness: 280, damping: 20, delay: 0.05 }}
+                                        className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-2xl bg-gradient-to-br from-[#25D366]/25 to-[#128C7E]/15 shadow-[0_0_40px_-8px_rgba(37,211,102,0.45)] ring-1 ring-[#25D366]/35 sm:h-20 sm:w-20 sm:rounded-3xl"
+                                    >
+                                        <FaWhatsapp className="text-4xl text-[#25D366] sm:text-5xl" />
+                                    </motion.div>
+                                    <h2
+                                        id="whatsapp-checkout-title"
+                                        className="font-display text-balance text-2xl font-bold leading-tight tracking-tight text-ink sm:text-3xl"
+                                    >
+                                        Quase lá!
+                                    </h2>
+                                    <p className="mx-auto mt-2 max-w-sm text-pretty text-sm text-ink-muted sm:text-base">
+                                        Envie o pedido no WhatsApp para confirmarmos no estabelecimento.
+                                    </p>
+                                </div>
+
+                                {/* Mini resumo do pedido */}
+                                {finalOrderData?.itens && (
+                                    <div className="mb-4 rounded-2xl border border-white/[0.07] bg-white/[0.03] p-3.5 sm:p-4">
+                                        <div className="mb-2.5 flex items-center justify-between gap-2">
+                                            <p className="text-[10px] font-bold uppercase tracking-widest text-ink-faint">
+                                                Seu pedido
+                                            </p>
+                                            <p className="font-display text-sm font-bold text-ember-400">
+                                                {formatCurrency(Number(finalOrderData.total || 0))}
+                                            </p>
+                                        </div>
+                                        <ul className="space-y-1.5">
+                                            {finalOrderData.itens.slice(0, 3).map((item: any, idx: number) => (
+                                                <li key={idx} className="flex justify-between gap-3 text-sm">
+                                                    <span className="truncate text-ink-muted">
+                                                        {item.quantidade}× {item.nome}
+                                                        {item.size ? ` (${item.size})` : ''}
+                                                    </span>
+                                                    <span className="shrink-0 text-ink">
+                                                        {formatCurrency(item.preco * item.quantidade)}
+                                                    </span>
+                                                </li>
+                                            ))}
+                                            {finalOrderData.itens.length > 3 && (
+                                                <li className="text-xs text-ink-faint">
+                                                    + {finalOrderData.itens.length - 3} item(s)
+                                                </li>
+                                            )}
+                                        </ul>
+                                        <div className="mt-3 flex flex-wrap gap-2 border-t border-white/[0.06] pt-3 text-[11px] text-ink-muted">
+                                            <span className="rounded-full border border-white/10 bg-white/[0.04] px-2.5 py-1">
+                                                {finalOrderData.tipoEntrega === 'retirada' ? 'Retirada' : 'Entrega'}
+                                            </span>
+                                            <span className="rounded-full border border-white/10 bg-white/[0.04] px-2.5 py-1 capitalize">
+                                                {finalOrderData.formaPagamento === 'pix'
+                                                    ? 'PIX'
+                                                    : finalOrderData.formaPagamento === 'cartao'
+                                                      ? 'Cartão'
+                                                      : finalOrderData.formaPagamento === 'dinheiro'
+                                                        ? 'Dinheiro'
+                                                        : finalOrderData.formaPagamento}
+                                            </span>
+                                            {finalOrderData.cliente?.nome && (
+                                                <span className="rounded-full border border-white/10 bg-white/[0.04] px-2.5 py-1 truncate max-w-[10rem]">
+                                                    {finalOrderData.cliente.nome}
+                                                </span>
+                                            )}
                                         </div>
                                     </div>
+                                )}
+
+                                {/* Aviso suave */}
+                                <div className="mb-4 rounded-2xl border border-[#25D366]/25 bg-[#25D366]/[0.07] p-3.5 text-left sm:p-4">
+                                    <div className="flex gap-3">
+                                        <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#25D366]/20 text-sm text-[#25D366]">
+                                            1
+                                        </span>
+                                        <div className="min-w-0">
+                                            <p className="text-sm font-semibold text-ink">Como funciona</p>
+                                            <p className="mt-1 text-xs leading-relaxed text-ink-muted sm:text-sm">
+                                                O pedido é salvo aqui e a confirmação no balcão acontece
+                                                <span className="font-semibold text-[#25D366]"> após você enviar a mensagem no WhatsApp</span>.
+                                            </p>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                {/* Fallback se popup bloqueado */}
+                                <AnimatePresence>
+                                    {(whatsAppOpenWasBlocked || copyStatus !== 'idle') && lastWhatsAppUrl && lastWhatsAppMessage && (
+                                        <motion.div
+                                            initial={{ opacity: 0, y: 8 }}
+                                            animate={{ opacity: 1, y: 0 }}
+                                            exit={{ opacity: 0 }}
+                                            className="mb-2 rounded-2xl border border-white/10 bg-white/[0.04] p-3.5 text-left sm:p-4"
+                                        >
+                                            <p className="mb-3 text-xs text-ink-muted sm:text-sm">
+                                                O WhatsApp não abriu sozinho. Use uma das opções:
+                                            </p>
+                                            <div className="flex flex-col gap-2.5 sm:flex-row">
+                                                <button
+                                                    type="button"
+                                                    onClick={handleCopyWhatsAppMessage}
+                                                    className="w-full rounded-xl border border-white/10 bg-white/[0.06] px-4 py-3 text-sm font-semibold text-ink transition hover:bg-white/[0.1] sm:flex-1"
+                                                >
+                                                    {copyStatus === 'copied'
+                                                        ? 'Mensagem copiada!'
+                                                        : copyStatus === 'error'
+                                                          ? 'Falha ao copiar'
+                                                          : 'Copiar mensagem'}
+                                                </button>
+                                                <a
+                                                    href={lastWhatsAppUrl}
+                                                    target="_blank"
+                                                    rel="noopener noreferrer"
+                                                    className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#25D366] px-4 py-3 text-sm font-bold text-white transition hover:bg-[#20bd5a] sm:flex-1"
+                                                >
+                                                    <FaWhatsapp />
+                                                    Abrir WhatsApp
+                                                </a>
+                                            </div>
+                                        </motion.div>
+                                    )}
+                                </AnimatePresence>
+                            </div>
+
+                            {/* Footer sticky */}
+                            <div
+                                className="shrink-0 border-t border-white/[0.08] bg-surface-raised/95 px-4 py-3 backdrop-blur-md sm:px-6 sm:py-4"
+                                style={{ paddingBottom: 'max(0.75rem, env(safe-area-inset-bottom, 0px))' }}
+                            >
+                                <div className="flex flex-col gap-2.5 sm:flex-row-reverse">
+                                    <motion.button
+                                        whileTap={!isSubmitting ? { scale: 0.98 } : {}}
+                                        type="button"
+                                        onClick={handleSendToWhatsappAndSave}
+                                        disabled={isSubmitting}
+                                        className="flex w-full items-center justify-center gap-2.5 rounded-2xl bg-[#25D366] px-5 py-3.5 text-sm font-bold text-white shadow-[0_12px_32px_-10px_rgba(37,211,102,0.55)] transition hover:bg-[#20bd5a] disabled:cursor-not-allowed disabled:opacity-50 sm:flex-[1.5] sm:text-base"
+                                    >
+                                        {isSubmitting ? (
+                                            <>
+                                                <span className="h-4 w-4 animate-spin rounded-full border-2 border-white/30 border-t-white" />
+                                                Salvando e abrindo…
+                                            </>
+                                        ) : (
+                                            <>
+                                                <FaWhatsapp className="text-xl" />
+                                                Enviar para WhatsApp
+                                            </>
+                                        )}
+                                    </motion.button>
                                     <button
                                         type="button"
-                                        onClick={() => !isSubmitting && setShowWhatsAppModal(false)}
+                                        onClick={closeWhatsAppModal}
                                         disabled={isSubmitting}
-                                        className="flex h-10 w-10 items-center justify-center rounded-full bg-white/5 text-ink-muted transition hover:bg-white/10 hover:text-ink disabled:opacity-40"
-                                        aria-label="Fechar"
+                                        className="w-full rounded-2xl border border-white/10 bg-white/[0.04] px-5 py-3.5 text-sm font-semibold text-ink transition hover:bg-white/[0.08] disabled:opacity-50 sm:flex-1"
                                     >
-                                        <svg className="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-                                        </svg>
+                                        Voltar
                                     </button>
                                 </div>
-
-                                <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-4 sm:px-6 sm:py-5">
-                                    {/* Hero copy */}
-                                    <div className="mb-5 text-center sm:mb-6">
-                                        <motion.div
-                                            initial={{ scale: 0.85, opacity: 0 }}
-                                            animate={{ scale: 1, opacity: 1 }}
-                                            transition={{ type: 'spring', stiffness: 280, damping: 20, delay: 0.05 }}
-                                            className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-2xl bg-gradient-to-br from-[#25D366]/25 to-[#128C7E]/15 shadow-[0_0_40px_-8px_rgba(37,211,102,0.45)] ring-1 ring-[#25D366]/35 sm:h-20 sm:w-20 sm:rounded-3xl"
-                                        >
-                                            <FaWhatsapp className="text-4xl text-[#25D366] sm:text-5xl" />
-                                        </motion.div>
-                                        <h2
-                                            id="whatsapp-checkout-title"
-                                            className="font-display text-balance text-2xl font-bold leading-tight tracking-tight text-ink sm:text-3xl"
-                                        >
-                                            Quase lá!
-                                        </h2>
-                                        <p className="mx-auto mt-2 max-w-sm text-pretty text-sm text-ink-muted sm:text-base">
-                                            Envie o pedido no WhatsApp para confirmarmos no estabelecimento.
-                                        </p>
-                                    </div>
-
-                                    {/* Mini resumo do pedido */}
-                                    {finalOrderData?.itens && (
-                                        <div className="mb-4 rounded-2xl border border-white/[0.07] bg-white/[0.03] p-3.5 sm:p-4">
-                                            <div className="mb-2.5 flex items-center justify-between gap-2">
-                                                <p className="text-[10px] font-bold uppercase tracking-widest text-ink-faint">
-                                                    Seu pedido
-                                                </p>
-                                                <p className="font-display text-sm font-bold text-ember-400">
-                                                    {formatCurrency(Number(finalOrderData.total || 0))}
-                                                </p>
-                                            </div>
-                                            <ul className="space-y-1.5">
-                                                {finalOrderData.itens.slice(0, 3).map((item: any, idx: number) => (
-                                                    <li key={idx} className="flex justify-between gap-3 text-sm">
-                                                        <span className="truncate text-ink-muted">
-                                                            {item.quantidade}× {item.nome}
-                                                            {item.size ? ` (${item.size})` : ''}
-                                                        </span>
-                                                        <span className="shrink-0 text-ink">
-                                                            {formatCurrency(item.preco * item.quantidade)}
-                                                        </span>
-                                                    </li>
-                                                ))}
-                                                {finalOrderData.itens.length > 3 && (
-                                                    <li className="text-xs text-ink-faint">
-                                                        + {finalOrderData.itens.length - 3} item(s)
-                                                    </li>
-                                                )}
-                                            </ul>
-                                            <div className="mt-3 flex flex-wrap gap-2 border-t border-white/[0.06] pt-3 text-[11px] text-ink-muted">
-                                                <span className="rounded-full border border-white/10 bg-white/[0.04] px-2.5 py-1">
-                                                    {finalOrderData.tipoEntrega === 'retirada' ? 'Retirada' : 'Entrega'}
-                                                </span>
-                                                <span className="rounded-full border border-white/10 bg-white/[0.04] px-2.5 py-1 capitalize">
-                                                    {finalOrderData.formaPagamento === 'pix'
-                                                        ? 'PIX'
-                                                        : finalOrderData.formaPagamento === 'cartao'
-                                                          ? 'Cartão'
-                                                          : finalOrderData.formaPagamento === 'dinheiro'
-                                                            ? 'Dinheiro'
-                                                            : finalOrderData.formaPagamento}
-                                                </span>
-                                                {finalOrderData.cliente?.nome && (
-                                                    <span className="rounded-full border border-white/10 bg-white/[0.04] px-2.5 py-1 truncate max-w-[10rem]">
-                                                        {finalOrderData.cliente.nome}
-                                                    </span>
-                                                )}
-                                            </div>
-                                        </div>
-                                    )}
-
-                                    {/* Aviso suave */}
-                                    <div className="mb-4 rounded-2xl border border-[#25D366]/25 bg-[#25D366]/[0.07] p-3.5 text-left sm:p-4">
-                                        <div className="flex gap-3">
-                                            <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#25D366]/20 text-sm text-[#25D366]">
-                                                1
-                                            </span>
-                                            <div className="min-w-0">
-                                                <p className="text-sm font-semibold text-ink">Como funciona</p>
-                                                <p className="mt-1 text-xs leading-relaxed text-ink-muted sm:text-sm">
-                                                    O pedido é salvo aqui e a confirmação no balcão acontece
-                                                    <span className="font-semibold text-[#25D366]"> após você enviar a mensagem no WhatsApp</span>.
-                                                </p>
-                                            </div>
-                                        </div>
-                                    </div>
-
-                                    {/* Fallback se popup bloqueado */}
-                                    <AnimatePresence>
-                                        {(whatsAppOpenWasBlocked || copyStatus !== 'idle') && lastWhatsAppUrl && lastWhatsAppMessage && (
-                                            <motion.div
-                                                initial={{ opacity: 0, y: 8 }}
-                                                animate={{ opacity: 1, y: 0 }}
-                                                exit={{ opacity: 0 }}
-                                                className="mb-2 rounded-2xl border border-white/10 bg-white/[0.04] p-3.5 text-left sm:p-4"
-                                            >
-                                                <p className="mb-3 text-xs text-ink-muted sm:text-sm">
-                                                    O WhatsApp não abriu sozinho. Use uma das opções:
-                                                </p>
-                                                <div className="flex flex-col gap-2.5 sm:flex-row">
-                                                    <button
-                                                        type="button"
-                                                        onClick={handleCopyWhatsAppMessage}
-                                                        className="w-full rounded-xl border border-white/10 bg-white/[0.06] px-4 py-3 text-sm font-semibold text-ink transition hover:bg-white/[0.1] sm:flex-1"
-                                                    >
-                                                        {copyStatus === 'copied'
-                                                            ? 'Mensagem copiada!'
-                                                            : copyStatus === 'error'
-                                                              ? 'Falha ao copiar'
-                                                              : 'Copiar mensagem'}
-                                                    </button>
-                                                    <a
-                                                        href={lastWhatsAppUrl}
-                                                        target="_blank"
-                                                        rel="noopener noreferrer"
-                                                        className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#25D366] px-4 py-3 text-sm font-bold text-white transition hover:bg-[#20bd5a] sm:flex-1"
-                                                    >
-                                                        <FaWhatsapp />
-                                                        Abrir WhatsApp
-                                                    </a>
-                                                </div>
-                                            </motion.div>
-                                        )}
-                                    </AnimatePresence>
-                                </div>
-
-                                {/* Footer sticky */}
-                                <div
-                                    className="shrink-0 border-t border-white/[0.08] bg-surface-raised/95 px-4 py-3 backdrop-blur-md sm:px-6 sm:py-4"
-                                    style={{ paddingBottom: 'max(0.75rem, env(safe-area-inset-bottom, 0px))' }}
-                                >
-                                    <div className="flex flex-col gap-2.5 sm:flex-row-reverse">
-                                        <motion.button
-                                            whileTap={!isSubmitting ? { scale: 0.98 } : {}}
-                                            type="button"
-                                            onClick={handleSendToWhatsappAndSave}
-                                            disabled={isSubmitting}
-                                            className="flex w-full items-center justify-center gap-2.5 rounded-2xl bg-[#25D366] px-5 py-3.5 text-sm font-bold text-white shadow-[0_12px_32px_-10px_rgba(37,211,102,0.55)] transition hover:bg-[#20bd5a] disabled:cursor-not-allowed disabled:opacity-50 sm:flex-[1.5] sm:text-base"
-                                        >
-                                            {isSubmitting ? (
-                                                <>
-                                                    <span className="h-4 w-4 animate-spin rounded-full border-2 border-white/30 border-t-white" />
-                                                    Salvando e abrindo…
-                                                </>
-                                            ) : (
-                                                <>
-                                                    <FaWhatsapp className="text-xl" />
-                                                    Enviar para WhatsApp
-                                                </>
-                                            )}
-                                        </motion.button>
-                                        <button
-                                            type="button"
-                                            onClick={() => !isSubmitting && setShowWhatsAppModal(false)}
-                                            disabled={isSubmitting}
-                                            className="w-full rounded-2xl border border-white/10 bg-white/[0.04] px-5 py-3.5 text-sm font-semibold text-ink transition hover:bg-white/[0.08] disabled:opacity-50 sm:flex-1"
-                                        >
-                                            Voltar
-                                        </button>
-                                    </div>
-                                </div>
-                            </motion.div>
-                        </motion.div>
+                            </div>
+                        </MenuModal>
                     )}
                 </AnimatePresence>
 
@@ -1098,6 +1087,6 @@ export default function MenuDisplay({ showHero = false }: { showHero?: boolean }
                     </a>
                 )}
             </div>
-        </div>
+        </StorefrontView>
     );
 }
