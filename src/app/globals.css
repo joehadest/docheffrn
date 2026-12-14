@@ -188,15 +188,7 @@ body > * {
   }
 }
 
-/* O bloqueio acompanha o modal até o fim da animação de saída. */
-body:has(.storefront .menu-modal-backdrop) {
-  overflow: hidden;
-  touch-action: none;
-}
-
-.storefront:has(.menu-modal-backdrop) .public-site-header {
-  visibility: hidden;
-}
+/* A trava de rolagem agora é gerenciada por MenuModal sem invalidar o DOM inteiro via :has(). */
 
 /* ==== Form / Botões (CSS puro) ==== */
 .form-label {

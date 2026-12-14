@@ -38,8 +38,6 @@ export default function RestaurantInfo({ onClose, hours, whatsappNumber, isOpen,
 
     useEffect(() => {
         const previousFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
-        const previousOverflow = document.documentElement.style.overflow;
-        document.documentElement.style.overflow = 'hidden';
         closeRef.current?.focus({ preventScroll: true });
         const onKeyDown = (event: KeyboardEvent) => {
             if (event.key !== 'Tab') return;
@@ -53,7 +51,6 @@ export default function RestaurantInfo({ onClose, hours, whatsappNumber, isOpen,
         };
         document.addEventListener('keydown', onKeyDown);
         return () => {
-            document.documentElement.style.overflow = previousOverflow;
             document.removeEventListener('keydown', onKeyDown);
             previousFocus?.focus({ preventScroll: true });
         };

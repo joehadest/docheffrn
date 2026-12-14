@@ -15,12 +15,14 @@
 
 .christmas-trim {
   overflow: hidden;
+  contain: paint;
   z-index: 2;
 }
 
 .christmas-trim::before {
   content: "";
   background: url('/natal/luzes.svg') center top / 100% auto no-repeat;
+  will-change: opacity;
   animation: lights-shimmer 5.5s ease-in-out infinite;
 }
 
@@ -29,23 +31,22 @@
   top: -100%;
   opacity: 0.65;
   background: url('/natal/neve.svg') center top / 100% 50% repeat-y;
+  will-change: transform;
   animation: snow-drift 19s linear infinite;
 }
 
 @keyframes snow-drift {
   to {
-    transform: translateY(50%);
+    transform: translate3d(0, 50%, 0);
   }
 }
 
 @keyframes lights-shimmer {
   0%, 100% {
-    opacity: 0.88;
-    filter: drop-shadow(0 0 6px rgba(246, 206, 108, 0.25));
+    opacity: 0.84;
   }
   50% {
     opacity: 1;
-    filter: drop-shadow(0 0 12px rgba(246, 206, 108, 0.5));
   }
 }
 
@@ -398,13 +399,11 @@ body:has(.storefront[data-season="natal"]) {
   box-shadow: 0 6px 20px -16px rgba(19, 56, 41, 0.22);
 }
 
-.storefront[data-season="natal"] .category-pill.is-active > .absolute {
+.storefront[data-season="natal"] .category-pill.is-active,
+.storefront[data-season="natal"] .category-pill.is-active:hover {
   background: linear-gradient(135deg, #163d2d 0%, #0f2c20 100%);
   border: 1px solid rgba(212, 168, 83, 0.65);
   box-shadow: 0 6px 18px -8px rgba(15, 44, 32, 0.6);
-}
-
-.storefront[data-season="natal"] .category-pill.is-active {
   color: #fff7e2;
 }
 

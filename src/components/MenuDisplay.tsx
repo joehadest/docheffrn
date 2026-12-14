@@ -20,30 +20,17 @@ import { DEFAULT_WHATSAPP_NUMBER, normalizeWhatsAppNumber } from '@/utils/whatsa
 import { formatCurrency } from '@/utils/formatCurrency';
 import { fetchCurrentCheckoutSettings, pixPaymentLine } from '@/utils/checkoutSettings';
 
-const containerVariants = {
-    hidden: { opacity: 0 },
-    visible: {
-        opacity: 1,
-        transition: {
-            staggerChildren: 0.06
-        }
-    }
+type StorefrontCache = {
+    menuItems: MenuItem[];
+    categories: Category[];
+    deliveryFees: { neighborhood: string; fee: number }[];
+    allowHalfAndHalf: boolean;
+    businessHours: BusinessHoursConfig | null;
 };
 
-const itemVariants = {
-    hidden: { opacity: 0, y: 16 },
-    visible: {
-        opacity: 1,
-        y: 0,
-        transition: {
-            type: "spring",
-            stiffness: 120,
-            damping: 18
-        }
-    }
-};
+let storefrontCache: StorefrontCache | null = null;
 
-function MenuItemCard({
+const MenuItemCard = React.memo(function MenuItemCard({
     item,
     isOpen,
     onClick,
@@ -54,10 +41,7 @@ function MenuItemCard({
 }) {
     const season = useSeason();
     return (
-        <motion.article
-            variants={itemVariants}
-            className="menu-item-card group"
-        >
+        <article className="menu-item-card group">
             <div className="storefront-product-image relative overflow-hidden bg-surface-overlay">
                 {item.image ? (
                     <Image
@@ -65,7 +49,7 @@ function MenuItemCard({
                         alt={item.name}
                         fill
                         sizes="(max-width: 639px) 112px, (max-width: 1023px) 45vw, 30vw"
-                        className="object-cover transition-transform duration-500 group-hover:scale-105"
+                        className="object-cover transition-transform duration-300 ease-out group-hover:scale-[1.04]"
                         unoptimized={item.image.startsWith('http')}
                     />
                 ) : (
@@ -103,9 +87,9 @@ function MenuItemCard({
                 </button>
                 </div>
             </div>
-        </motion.article>
+        </article>
     );
-}
+});
 
 function MenuSkeleton({ showHero }: { showHero?: boolean }) {
     return (
@@ -159,12 +143,16 @@ export default function MenuDisplay({ showHero = false }: { showHero?: boolean }
     const [showWhatsAppModal, setShowWhatsAppModal] = useState(false);
     const [finalOrderData, setFinalOrderData] = useState<any>(null);
     const [isSubmitting, setIsSubmitting] = useState(false);
-    const [menuItems, setMenuItems] = useState<MenuItem[]>([]);
-    const [loading, setLoading] = useState(true);
+    const [menuItems, setMenuItems] = useState<MenuItem[]>(() => storefrontCache?.menuItems ?? []);
+    const [loading, setLoading] = useState(() => !storefrontCache);
     const [error, setError] = useState<string | null>(null);
-    const [categories, setCategories] = useState<Category[]>([]);
-    const [deliveryFees, setDeliveryFees] = useState<{ neighborhood: string; fee: number }[]>([]);
-    const [businessHours, setBusinessHours] = useState<BusinessHoursConfig | null>(null);
+    const [categories, setCategories] = useState<Category[]>(() => storefrontCache?.categories ?? []);
+    const [deliveryFees, setDeliveryFees] = useState<{ neighborhood: string; fee: number }[]>(
+        () => storefrontCache?.deliveryFees ?? []
+    );
+    const [businessHours, setBusinessHours] = useState<BusinessHoursConfig | null>(
+        () => storefrontCache?.businessHours ?? null
+    );
     const { isOpen: isRestaurantOpen, openingLabel } = useRestaurantStatus(businessHours);
     const [selectedPasta, setSelectedPasta] = useState<MenuItem | null>(null);
     const [lastWhatsAppUrl, setLastWhatsAppUrl] = useState<string | null>(null);
@@ -233,8 +221,9 @@ export default function MenuDisplay({ showHero = false }: { showHero?: boolean }
     }, [loading, error]);
 
     useEffect(() => {
+        let active = true;
         const fetchAllData = async () => {
-            setLoading(true);
+            if (!storefrontCache) setLoading(true);
             try {
                 const [menuRes, catRes, settingsRes] = await Promise.all([
                     fetch('/api/menu', { cache: 'no-store' }),
@@ -242,31 +231,58 @@ export default function MenuDisplay({ showHero = false }: { showHero?: boolean }
                     fetch('/api/settings', { cache: 'no-store' })
                 ]);
 
+                if (!active) return;
+
+                let nextMenu = storefrontCache?.menuItems ?? [];
+                let nextCategories = storefrontCache?.categories ?? [];
+                let nextFees = storefrontCache?.deliveryFees ?? [];
+                let nextHalf = storefrontCache?.allowHalfAndHalf ?? false;
+                let nextHours = storefrontCache?.businessHours ?? null;
+
                 const menuData = await menuRes.json();
-                if (menuData.success) setMenuItems(menuData.data);
-                else setError('Erro ao carregar o cardápio');
+                if (menuData.success) {
+                    nextMenu = menuData.data;
+                    setMenuItems(nextMenu);
+                } else if (!storefrontCache) {
+                    setError('Erro ao carregar o cardápio');
+                }
 
                 const catData = await catRes.json();
                 if (catData.success) {
-                    const sorted = (catData.data || []).slice().sort((a: { order?: number }, b: { order?: number }) => (a.order ?? 0) - (b.order ?? 0));
-                    setCategories(sorted);
-                } else setError(prev => (prev ? prev + ' ' : '') + 'Falha ao buscar categorias.');
+                    nextCategories = (catData.data || []).slice().sort((a: { order?: number }, b: { order?: number }) => (a.order ?? 0) - (b.order ?? 0));
+                    setCategories(nextCategories);
+                } else if (!storefrontCache) {
+                    setError(prev => (prev ? prev + ' ' : '') + 'Falha ao buscar categorias.');
+                }
 
                 const settingsData = await settingsRes.json();
                 if (settingsData.success && settingsData.data) {
-                    setDeliveryFees(settingsData.data.deliveryFees || []);
-                    setAllowHalfAndHalf(settingsData.data.allowHalfAndHalf === true);
-                    setBusinessHours(settingsData.data.businessHours ?? null);
+                    nextFees = settingsData.data.deliveryFees || [];
+                    nextHalf = settingsData.data.allowHalfAndHalf === true;
+                    nextHours = settingsData.data.businessHours ?? null;
+                    setDeliveryFees(nextFees);
+                    setAllowHalfAndHalf(nextHalf);
+                    setBusinessHours(nextHours);
                 }
 
+                if (nextMenu.length > 0 || nextCategories.length > 0) {
+                    storefrontCache = {
+                        menuItems: nextMenu,
+                        categories: nextCategories,
+                        deliveryFees: nextFees,
+                        allowHalfAndHalf: nextHalf,
+                        businessHours: nextHours,
+                    };
+                }
             } catch (error) {
                 console.error('Erro ao carregar dados:', error);
-                setError('Erro ao conectar com o servidor');
+                if (active && !storefrontCache) setError('Erro ao conectar com o servidor');
             } finally {
-                setLoading(false);
+                if (active) setLoading(false);
             }
         };
         fetchAllData();
+        return () => { active = false; };
     }, []);
 
     // Fonte da seleção para controlar animações horizontais
@@ -613,7 +629,8 @@ export default function MenuDisplay({ showHero = false }: { showHero?: boolean }
                             ref={categoriesContainerRef}
                             className="categories-container flex gap-2.5 overflow-x-auto px-0.5 py-0.5 no-scrollbar sm:gap-3"
                         >
-                            {featuredItems.length > 0 && <motion.button
+                            {featuredItems.length > 0 && <button
+                                type="button"
                                 data-category-value="destaques"
                                 aria-pressed={selectedCategory === 'destaques'}
                                 onClick={() => handleCategoryClick('destaques')}
@@ -623,17 +640,11 @@ export default function MenuDisplay({ showHero = false }: { showHero?: boolean }
                                     <span className="pill-icon"><FaStar className="text-amber-400 text-[12px]" /></span>
                                     Destaques
                                 </span>
-                                {selectedCategory === 'destaques' && (
-                                    <motion.div
-                                        layoutId="activeCategoryHighlight"
-                                        className="absolute inset-0 rounded-full bg-ember-600"
-                                        transition={{ type: 'spring', stiffness: 320, damping: 28 }}
-                                    />
-                                )}
-                            </motion.button>}
+                            </button>}
 
                             {categories.filter(category => visibleItems.some(item => item.category === category.value)).map((category) => (
-                                <motion.button
+                                <button
+                                    type="button"
                                     key={category.value}
                                     data-category-value={category.value}
                                     aria-pressed={selectedCategory === category.value}
@@ -646,14 +657,7 @@ export default function MenuDisplay({ showHero = false }: { showHero?: boolean }
                                         </span>
                                         {category.label}
                                     </span>
-                                    {selectedCategory === category.value && (
-                                        <motion.div
-                                            layoutId="activeCategoryHighlight"
-                                            className="absolute inset-0 rounded-full bg-ember-600"
-                                            transition={{ type: 'spring', stiffness: 320, damping: 28 }}
-                                        />
-                                    )}
-                                </motion.button>
+                                </button>
                             ))}
                         </div>
                     </div>
@@ -695,7 +699,7 @@ export default function MenuDisplay({ showHero = false }: { showHero?: boolean }
                     </div>
                 )}
 
-                <motion.div variants={containerVariants} initial="hidden" animate="visible" className="space-y-12 sm:space-y-14">
+                <div className="space-y-12 sm:space-y-14">
                     {visibleItems.length === 0 && <div className="storefront-empty" role="status"><FaSearch aria-hidden="true" /><h3>Nenhum sabor por aqui.</h3><p>Tente outro nome ou ingrediente.</p><button type="button" onClick={() => setSearch('')}>Ver todo o cardápio</button></div>}
                     <section
                         hidden={featuredItems.length === 0}
@@ -749,7 +753,7 @@ export default function MenuDisplay({ showHero = false }: { showHero?: boolean }
                             </div>
                         </section>
                     ))}
-                </motion.div>
+                </div>
 
                 <footer className={`storefront-footer ${isNatal ? 'christmas-footer' : ''}`}>
                     {isNatal ? (
@@ -787,7 +791,7 @@ export default function MenuDisplay({ showHero = false }: { showHero?: boolean }
                     )}
                 </footer>
 
-                <AnimatePresence mode="wait">
+                <AnimatePresence>
                     {selectedItem && (
                         <ItemModal
                             key="item"
@@ -981,16 +985,15 @@ export default function MenuDisplay({ showHero = false }: { showHero?: boolean }
 
                             {/* Footer sticky */}
                             <div
-                                className="shrink-0 border-t border-white/[0.08] bg-surface-raised/95 px-4 py-3 backdrop-blur-md sm:px-6 sm:py-4"
+                                className="shrink-0 border-t border-white/[0.08] bg-surface-raised px-4 py-3 sm:px-6 sm:py-4"
                                 style={{ paddingBottom: 'max(0.75rem, env(safe-area-inset-bottom, 0px))' }}
                             >
                                 <div className="flex flex-col gap-2.5 sm:flex-row-reverse">
-                                    <motion.button
-                                        whileTap={!isSubmitting ? { scale: 0.98 } : {}}
+                                    <button
                                         type="button"
                                         onClick={handleSendToWhatsappAndSave}
                                         disabled={isSubmitting}
-                                        className="flex w-full items-center justify-center gap-2.5 rounded-2xl bg-[#25D366] px-5 py-3.5 text-sm font-bold text-white shadow-[0_12px_32px_-10px_rgba(37,211,102,0.55)] transition hover:bg-[#20bd5a] disabled:cursor-not-allowed disabled:opacity-50 sm:flex-[1.5] sm:text-base"
+                                        className="flex w-full items-center justify-center gap-2.5 rounded-2xl bg-[#25D366] px-5 py-3.5 text-sm font-bold text-white shadow-[0_12px_32px_-10px_rgba(37,211,102,0.55)] transition-[background-color,transform] duration-150 hover:bg-[#20bd5a] active:scale-[0.985] disabled:cursor-not-allowed disabled:opacity-50 sm:flex-[1.5] sm:text-base"
                                     >
                                         {isSubmitting ? (
                                             <>
@@ -1003,7 +1006,7 @@ export default function MenuDisplay({ showHero = false }: { showHero?: boolean }
                                                 Enviar para WhatsApp
                                             </>
                                         )}
-                                    </motion.button>
+                                    </button>
                                     <button
                                         type="button"
                                         onClick={closeWhatsAppModal}
@@ -1062,12 +1065,12 @@ export default function MenuDisplay({ showHero = false }: { showHero?: boolean }
                 <AnimatePresence>
                     {cartItems.length > 0 && (
                         <motion.button
-                            initial={{ opacity: 0, y: 24, scale: 0.9 }}
+                            initial={{ opacity: 0, y: 20, scale: 0.95 }}
                             animate={{ opacity: 1, y: 0, scale: 1 }}
-                            exit={{ opacity: 0, y: 16, scale: 0.9 }}
-                            whileTap={{ scale: 0.96 }}
+                            exit={{ opacity: 0, y: 14, scale: 0.95 }}
+                            transition={{ duration: 0.24, ease: [0.16, 1, 0.3, 1] }}
                             onClick={() => setIsCartOpen(true)}
-                            className="storefront-cart-button fixed bottom-5 right-4 z-50 flex items-center gap-2.5 rounded-full bg-ember-600 px-5 py-3.5 text-white shadow-glow sm:bottom-6 sm:right-6"
+                            className="storefront-cart-button fixed bottom-5 right-4 z-50 flex items-center gap-2.5 rounded-full bg-ember-600 px-5 py-3.5 text-white shadow-glow transition-transform duration-150 active:scale-[0.97] sm:bottom-6 sm:right-6"
                             style={{ marginBottom: 'env(safe-area-inset-bottom, 0px)' }}
                         >
                             <svg className="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">

@@ -303,7 +303,13 @@ export default function Cart({ items, onUpdateQuantity, onRemoveItem, onClose, o
                 </div>
 
                 {/* Steps */}
-                <div className="relative flex rounded-full border border-white/10 bg-white/[0.03] p-1">
+                <div className="relative grid grid-cols-2 rounded-full border border-white/10 bg-white/[0.03] p-1">
+                    <span
+                        aria-hidden="true"
+                        className={`pointer-events-none absolute inset-y-1 left-1 w-[calc(50%-0.25rem)] rounded-full bg-ember-600 shadow-glow motion-safe:transition-transform motion-safe:duration-200 motion-safe:ease-out ${
+                            currentPage === 'checkout' ? 'translate-x-full' : ''
+                        }`}
+                    />
                     {(['items', 'checkout'] as const).map((step) => {
                         const active = currentPage === step;
                         const label = step === 'items' ? `Itens (${items.length})` : 'Checkout';
@@ -313,18 +319,11 @@ export default function Cart({ items, onUpdateQuantity, onRemoveItem, onClose, o
                                 type="button"
                                 onClick={() => setCurrentPage(step)}
                                 disabled={step === 'checkout' && items.length === 0}
-                                className={`relative z-10 flex-1 rounded-full py-2 text-xs font-semibold transition sm:text-sm ${
+                                className={`relative z-10 rounded-full py-2 text-xs font-semibold transition-colors duration-200 sm:text-sm ${
                                     active ? 'text-white' : 'text-ink-muted hover:text-ink disabled:opacity-40'
                                 }`}
                             >
-                                {active && (
-                                    <motion.span
-                                        layoutId="cartStep"
-                                        className="absolute inset-0 rounded-full bg-ember-600 shadow-glow"
-                                        transition={{ type: 'spring', stiffness: 380, damping: 30 }}
-                                    />
-                                )}
-                                <span className="relative">{label}</span>
+                                {label}
                             </button>
                         );
                     })}
@@ -337,10 +336,10 @@ export default function Cart({ items, onUpdateQuantity, onRemoveItem, onClose, o
                     {currentPage === 'items' ? (
                         <motion.div
                             key="items"
-                            initial={{ opacity: 0, x: -12 }}
+                            initial={{ opacity: 0, x: -10 }}
                             animate={{ opacity: 1, x: 0 }}
-                            exit={{ opacity: 0, x: 12 }}
-                            transition={{ duration: 0.2 }}
+                            exit={{ opacity: 0, x: 10 }}
+                            transition={{ duration: 0.16, ease: [0.22, 1, 0.36, 1] }}
                         >
                             {items.length === 0 ? (
                                 <div className="flex flex-col items-center justify-center py-16 text-center">
@@ -439,10 +438,10 @@ export default function Cart({ items, onUpdateQuantity, onRemoveItem, onClose, o
                             key="checkout"
                             id="cart-checkout-form"
                             onSubmit={handleFinalizeOrder}
-                            initial={{ opacity: 0, x: 12 }}
+                            initial={{ opacity: 0, x: 10 }}
                             animate={{ opacity: 1, x: 0 }}
-                            exit={{ opacity: 0, x: -12 }}
-                            transition={{ duration: 0.2 }}
+                            exit={{ opacity: 0, x: -10 }}
+                            transition={{ duration: 0.16, ease: [0.22, 1, 0.36, 1] }}
                             className="space-y-4 pb-2"
                         >
                             {/* Resumo compacto */}
@@ -693,7 +692,7 @@ export default function Cart({ items, onUpdateQuantity, onRemoveItem, onClose, o
             {/* Footer sticky */}
             {items.length > 0 && (
                 <div
-                    className="shrink-0 border-t border-white/[0.08] bg-surface-raised/95 px-4 py-3 backdrop-blur-md sm:px-5 sm:py-4"
+                    className="shrink-0 border-t border-white/[0.08] bg-surface-raised px-4 py-3 sm:px-5 sm:py-4"
                     style={{ paddingBottom: 'max(0.75rem, env(safe-area-inset-bottom, 0px))' }}
                 >
                     {currentPage === 'items' ? (
@@ -701,41 +700,39 @@ export default function Cart({ items, onUpdateQuantity, onRemoveItem, onClose, o
                             <button
                                 type="button"
                                 onClick={onClose}
-                                className="rounded-2xl border border-white/10 bg-white/[0.04] px-4 py-3.5 text-sm font-semibold text-ink transition hover:bg-white/[0.08] sm:flex-1"
+                                className="rounded-2xl border border-white/10 bg-white/[0.04] px-4 py-3.5 text-sm font-semibold text-ink transition hover:bg-white/[0.08] active:scale-[0.985] sm:flex-1"
                             >
                                 Continuar comprando
                             </button>
-                            <motion.button
-                                whileTap={{ scale: 0.98 }}
+                            <button
                                 type="button"
                                 onClick={() => setCurrentPage('checkout')}
-                                className="rounded-2xl bg-ember-600 px-4 py-3.5 text-sm font-bold text-white shadow-glow transition hover:bg-ember-500 sm:flex-[1.4]"
+                                className="rounded-2xl bg-ember-600 px-4 py-3.5 text-sm font-bold text-white shadow-glow transition-[background-color,transform] duration-150 hover:bg-ember-500 active:scale-[0.985] sm:flex-[1.4]"
                             >
                                 Ir para checkout · {formatCurrency(total)}
-                            </motion.button>
+                            </button>
                         </div>
                     ) : (
                         <div className="flex flex-col gap-2.5 sm:flex-row">
                             <button
                                 type="button"
                                 onClick={() => setCurrentPage('items')}
-                                className="rounded-2xl border border-white/10 bg-white/[0.04] px-4 py-3.5 text-sm font-semibold text-ink transition hover:bg-white/[0.08] sm:flex-1"
+                                className="rounded-2xl border border-white/10 bg-white/[0.04] px-4 py-3.5 text-sm font-semibold text-ink transition hover:bg-white/[0.08] active:scale-[0.985] sm:flex-1"
                             >
                                 Voltar
                             </button>
-                            <motion.button
-                                whileTap={isRestaurantOpen ? { scale: 0.98 } : {}}
+                            <button
                                 type="submit"
                                 form="cart-checkout-form"
                                 disabled={!isRestaurantOpen}
-                                className={`rounded-2xl px-4 py-3.5 text-sm font-bold transition sm:flex-[1.4] ${
+                                className={`rounded-2xl px-4 py-3.5 text-sm font-bold transition-[background-color,transform] duration-150 sm:flex-[1.4] ${
                                     isRestaurantOpen
-                                        ? 'bg-ember-600 text-white shadow-glow hover:bg-ember-500'
+                                        ? 'bg-ember-600 text-white shadow-glow hover:bg-ember-500 active:scale-[0.985]'
                                         : 'cursor-not-allowed bg-white/10 text-ink-faint'
                                 }`}
                             >
                                 {isRestaurantOpen ? `Finalizar · ${formatCurrency(total)}` : 'Estabelecimento fechado'}
-                            </motion.button>
+                            </button>
                         </div>
                     )}
                 </div>

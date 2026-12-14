@@ -33,8 +33,8 @@
 .storefront .product-modal-panel .bg-white\/20,
 .storefront .checkout-panel .bg-white\/20,
 .storefront .whatsapp-checkout-panel .bg-white\/20 { background: #cfc2b2; }
-.storefront .product-modal-hero { background: #1e1410; }
-.storefront .product-modal-hero-vignette { background: linear-gradient(180deg, rgba(20, 12, 9, 0.36) 0%, rgba(20, 12, 9, 0.08) 52%, rgba(20, 12, 9, 0.48) 100%); }
+.storefront .product-modal-hero { background: #1a110e; }
+.storefront .product-modal-hero-vignette { background: radial-gradient(75% 75% at 50% 42%, rgba(214, 146, 86, 0.24) 0%, rgba(36, 22, 16, 0.72) 60%, rgba(18, 11, 8, 0.96) 100%); }
 .storefront .product-modal-close { background: rgba(24, 15, 12, 0.68) !important; border-color: rgba(255, 248, 237, 0.28) !important; color: #fff; }
 .storefront .product-modal-close:hover { background: rgba(24, 15, 12, 0.88) !important; }
 .storefront .product-modal-sticky-bar.is-visible { background: rgba(255, 253, 249, 0.96); border-color: #ebe2d6; }

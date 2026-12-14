@@ -1,6 +1,6 @@
 'use client';
 import React, { useState, useEffect, useCallback } from 'react';
-import { AnimatePresence, motion } from 'framer-motion';
+import { AnimatePresence } from 'framer-motion';
 import Image from 'next/image';
 import { usePathname, useRouter } from 'next/navigation';
 import { useRestaurantStatus } from '@/hooks/useRestaurantStatus';
@@ -65,15 +65,13 @@ export default function Header() {
     return (
         <header data-public-header className="public-site-header border-b border-white/[0.06] bg-surface/80 backdrop-blur-xl">
             <div className="mx-auto flex max-w-7xl items-center justify-between gap-3 px-4 py-2.5 sm:px-6 sm:py-3">
-                <motion.button
+                <button
                     type="button"
                     onClick={() => {
                         if (isHome) window.dispatchEvent(new Event('docheff-tab-menu'));
                         else router.push('/');
                     }}
-                    initial={{ opacity: 0, y: -6 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    className="flex items-center gap-2.5"
+                    className="flex items-center gap-2.5 transition-opacity duration-150 active:opacity-80"
                 >
                     <span className={isNatal ? 'christmas-header-logo' : 'relative inline-flex'}>
                         <Image
@@ -104,13 +102,9 @@ export default function Header() {
                             {statusLabel}
                         </span>
                     </span>
-                </motion.button>
+                </button>
 
-                <motion.div
-                    initial={{ opacity: 0, y: -6 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    className="flex items-center gap-1.5 sm:gap-2"
-                >
+                <div className="flex items-center gap-1.5 sm:gap-2">
                     <div className="relative mr-1 hidden grid-cols-2 rounded-full border border-white/10 bg-white/[0.03] p-0.5 sm:grid">
                         {isHome && (
                             <span
@@ -195,7 +189,7 @@ export default function Header() {
                         </span>
                         <span>{statusLabel}</span>
                     </div>
-                </motion.div>
+                </div>
             </div>
 
             <AnimatePresence>

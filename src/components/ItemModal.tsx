@@ -1,5 +1,5 @@
 'use client';
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
 import Image from 'next/image';
 import { motion, AnimatePresence } from 'framer-motion';
 import MenuModal from './MenuModal';
@@ -156,6 +156,7 @@ export default function ItemModal({
     const [half2, setHalf2] = useState<MenuItem | null>(null);
     const [error, setError] = useState('');
     const [scrolledPastHero, setScrolledPastHero] = useState(false);
+    const scrolledRef = useRef(false);
 
     useEffect(() => {
         setHalf1(item);
@@ -258,19 +259,19 @@ export default function ItemModal({
         <MenuModal
             onClose={onClose}
             titleId="item-modal-title"
-            backdropClassName="product-modal-overlay fixed inset-0 z-[80] flex items-end justify-center bg-black/75 backdrop-blur-md sm:items-center sm:p-4"
+            backdropClassName="product-modal-overlay fixed inset-0 z-[80] flex items-end justify-center bg-black/75 sm:items-center sm:p-4"
             panelClassName="product-modal-panel relative flex max-h-[92dvh] w-full flex-col overflow-hidden rounded-t-[28px] border border-white/10 bg-surface-raised shadow-2xl sm:max-h-[90vh] sm:max-w-[540px] sm:rounded-[26px]"
         >
             {/* Barra superior compacta que aparece ao rolar além da foto */}
             <div
-                className={`product-modal-sticky-bar pointer-events-none absolute inset-x-0 top-0 z-30 flex items-center justify-between gap-3 px-4 py-2.5 transition-all duration-200 ${
+                className={`product-modal-sticky-bar pointer-events-none absolute inset-x-0 top-0 z-30 flex items-center justify-between gap-3 px-4 py-2.5 transition-[background-color,border-color,box-shadow] duration-200 ${
                     scrolledPastHero
-                        ? 'is-visible pointer-events-auto border-b border-white/[0.08] bg-surface-raised/95 opacity-100 shadow-sm backdrop-blur-md'
-                        : 'opacity-100'
+                        ? 'is-visible pointer-events-auto border-b border-white/[0.08] bg-surface-raised/98 shadow-sm'
+                        : ''
                 }`}
             >
                 <div
-                    className={`min-w-0 flex-1 transition-all duration-200 ${
+                    className={`min-w-0 flex-1 transition-[transform,opacity] duration-200 ease-out ${
                         scrolledPastHero ? 'translate-y-0 opacity-100' : '-translate-y-1 opacity-0'
                     }`}
                 >
@@ -282,10 +283,10 @@ export default function ItemModal({
                 <button
                     type="button"
                     onClick={onClose}
-                    className={`pointer-events-auto flex h-9 w-9 shrink-0 items-center justify-center rounded-full border transition hover:scale-105 active:scale-95 ${
+                    className={`pointer-events-auto flex h-9 w-9 shrink-0 items-center justify-center rounded-full border transition-transform duration-150 hover:scale-105 active:scale-95 ${
                         scrolledPastHero
                             ? 'product-modal-close-scrolled border-white/15 bg-white/10 text-ink hover:bg-white/15'
-                            : 'product-modal-close border-white/20 bg-black/55 text-white shadow-lg backdrop-blur-md hover:bg-black/75'
+                            : 'product-modal-close border-white/20 bg-black/65 text-white shadow-md hover:bg-black/80'
                     }`}
                     aria-label="Fechar"
                 >
@@ -297,7 +298,13 @@ export default function ItemModal({
             <form onSubmit={handleSubmit} className="flex min-h-0 flex-1 flex-col">
                 <div
                     className="product-modal-scroll flex-1 overflow-y-auto overscroll-contain"
-                    onScroll={(e) => setScrolledPastHero(e.currentTarget.scrollTop > 195)}
+                    onScroll={(e) => {
+                        const passed = e.currentTarget.scrollTop > 195;
+                        if (passed !== scrolledRef.current) {
+                            scrolledRef.current = passed;
+                            setScrolledPastHero(passed);
+                        }
+                    }}
                 >
                     {/* Hero estúdio sem corte da foto em mobile/desktop */}
                     <div className="product-modal-hero relative h-[242px] overflow-hidden sm:h-[264px]">
@@ -308,27 +315,26 @@ export default function ItemModal({
 
                         {item.image ? (
                             <>
-                                {/* Camada ambiente desfocada combinando com as cores do prato */}
-                                <Image
-                                    src={item.image}
-                                    alt=""
-                                    fill
-                                    aria-hidden="true"
-                                    sizes="(max-width: 640px) 100vw, 540px"
-                                    className="scale-115 object-cover opacity-55 blur-2xl saturate-125"
-                                    unoptimized={item.image.startsWith('http')}
-                                />
+                                {/* Holofote ambiente leve em CSS puro (0ms de blur em GPU durante a animação) */}
                                 <div
                                     aria-hidden="true"
-                                    className="product-modal-hero-vignette absolute inset-0 bg-gradient-to-b from-black/35 via-black/10 to-black/45"
+                                    className="product-modal-hero-vignette absolute inset-0"
+                                    style={{
+                                        background:
+                                            'radial-gradient(75% 75% at 50% 42%, rgba(214, 146, 86, 0.24) 0%, rgba(36, 22, 16, 0.72) 60%, rgba(18, 11, 8, 0.96) 100%)',
+                                    }}
                                 />
-                                {/* Foto completa enquadrada sem cortar topo ou bordas */}
+                                {/* Foto otimizada e enquadrada sem cortar topo ou bordas */}
                                 <div className="relative z-10 flex h-full w-full items-center justify-center px-5 pb-4 pt-7 sm:px-7 sm:pb-5 sm:pt-6">
-                                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                                    <img
+                                    <Image
                                         src={item.image}
                                         alt={item.name}
-                                        className="max-h-full max-w-full rounded-2xl object-contain shadow-[0_18px_40px_-10px_rgba(0,0,0,0.7)] ring-1 ring-white/25"
+                                        width={480}
+                                        height={480}
+                                        sizes="(max-width: 640px) 85vw, 460px"
+                                        unoptimized={item.image.startsWith('http')}
+                                        priority
+                                        className="max-h-full w-auto max-w-full rounded-2xl object-contain shadow-[0_14px_32px_-10px_rgba(0,0,0,0.65)] ring-1 ring-white/20"
                                     />
                                 </div>
                             </>
@@ -343,7 +349,7 @@ export default function ItemModal({
                         )}
 
                         {/* Etiqueta de categoria discreta */}
-                        <span className="product-modal-cat-pill absolute bottom-3 left-3.5 z-20 inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-black/55 px-2.5 py-1 text-[11px] font-semibold text-white/95 backdrop-blur-md">
+                        <span className="product-modal-cat-pill absolute bottom-3 left-3.5 z-20 inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-black/70 px-2.5 py-1 text-[11px] font-semibold text-white/95">
                             {item.category === 'pizzas' ? (
                                 <LuPizza className="h-3 w-3 text-amber-300" aria-hidden="true" />
                             ) : (
@@ -615,7 +621,7 @@ export default function ItemModal({
 
                 {/* Rodapé compacto com resumo + quantidade + CTA com total */}
                 <div
-                    className="product-modal-footer shrink-0 border-t border-white/[0.08] bg-surface-raised/95 px-4 py-3 backdrop-blur-md sm:px-5 sm:py-3.5"
+                    className="product-modal-footer shrink-0 border-t border-white/[0.08] bg-surface-raised px-4 py-3 sm:px-5 sm:py-3.5"
                     style={{ paddingBottom: 'max(0.85rem, env(safe-area-inset-bottom, 0px))' }}
                 >
                     {selectionSummary && (
@@ -629,7 +635,7 @@ export default function ItemModal({
                                 type="button"
                                 onClick={() => setQuantity(Math.max(1, quantity - 1))}
                                 disabled={quantity <= 1}
-                                className="flex h-10 w-10 items-center justify-center rounded-xl bg-white/10 text-ink transition hover:bg-white/15 disabled:opacity-40"
+                                className="flex h-10 w-10 items-center justify-center rounded-xl bg-white/10 text-ink transition active:scale-95 hover:bg-white/15 disabled:opacity-40"
                                 aria-label="Diminuir quantidade"
                             >
                                 <LuMinus className="h-4 w-4" aria-hidden="true" />
@@ -640,21 +646,20 @@ export default function ItemModal({
                             <button
                                 type="button"
                                 onClick={() => setQuantity(quantity + 1)}
-                                className="flex h-10 w-10 items-center justify-center rounded-xl bg-ember-600 text-white transition hover:bg-ember-500"
+                                className="flex h-10 w-10 items-center justify-center rounded-xl bg-ember-600 text-white transition active:scale-95 hover:bg-ember-500"
                                 aria-label="Aumentar quantidade"
                             >
                                 <LuPlus className="h-4 w-4" aria-hidden="true" />
                             </button>
                         </div>
 
-                        <motion.button
-                            whileTap={halfIncomplete ? {} : { scale: 0.985 }}
+                        <button
                             type="submit"
                             disabled={halfIncomplete}
-                            className={`product-modal-submit flex min-h-[48px] flex-1 items-center justify-between gap-2 rounded-2xl px-4 py-3 text-sm font-bold transition ${
+                            className={`product-modal-submit flex min-h-[48px] flex-1 items-center justify-between gap-2 rounded-2xl px-4 py-3 text-sm font-bold transition-[background-color,transform,box-shadow] duration-150 ${
                                 halfIncomplete
                                     ? 'cursor-not-allowed bg-white/10 text-ink-faint'
-                                    : 'bg-ember-600 text-white shadow-glow hover:bg-ember-500'
+                                    : 'bg-ember-600 text-white shadow-glow hover:bg-ember-500 active:scale-[0.985]'
                             }`}
                         >
                             <span className="inline-flex items-center gap-2 truncate">
@@ -668,7 +673,7 @@ export default function ItemModal({
                                     {formatCurrency(total)}
                                 </span>
                             )}
-                        </motion.button>
+                        </button>
                     </div>
                 </div>
             </form>

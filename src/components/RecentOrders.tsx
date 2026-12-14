@@ -748,12 +748,9 @@ export default function RecentOrders({ onGoMenu }: { onGoMenu?: () => void } = {
         </div>
       ) : (
         <motion.div
-          initial="hidden"
-          animate="visible"
-          variants={{
-            hidden: { opacity: 0 },
-            visible: { opacity: 1, transition: { staggerChildren: 0.05 } },
-          }}
+          initial={{ opacity: 0, y: 8 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
           className="grid grid-cols-1 gap-5 lg:grid-cols-2"
         >
           {visiblePedidos.map((pedido) => {
@@ -763,13 +760,9 @@ export default function RecentOrders({ onGoMenu }: { onGoMenu?: () => void } = {
             const isActive = pedido.status !== 'entregue' && pedido.status !== 'cancelado';
 
             return (
-              <motion.article
+              <article
                 key={pedido._id}
                 id={`pedido-${pedido._id}`}
-                variants={{
-                  hidden: { opacity: 0, y: 12 },
-                  visible: { opacity: 1, y: 0 },
-                }}
                 className="storefront-order-card"
               >
                 {/* Header do card */}
@@ -1030,7 +1023,7 @@ export default function RecentOrders({ onGoMenu }: { onGoMenu?: () => void } = {
                     </span>
                   </div>
                 </div>
-              </motion.article>
+              </article>
             );
           })}
         </motion.div>
